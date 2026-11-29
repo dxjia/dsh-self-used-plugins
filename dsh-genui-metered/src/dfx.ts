@@ -61,7 +61,7 @@ interface SessionFold {
   renders: number
   renderSteps: Set<string>
   skillLoads: number
-  skillLoadDirect: number
+  skillLoadSteps: Set<string>
   skillLoadStep: number | undefined
   validationFailures: number
   retrySteps: Set<string>
@@ -77,17 +77,18 @@ interface SessionFold {
   resultRender: number
   usage: { input: number; cacheRead: number; cacheWrite: number; output: number; reasoning: number; with: number; missing: number }
   retryOutput: number
-  lastTurn: number
+  lastTurn: number | undefined
+  lastStep: number | undefined
 }
 
 function emptyFold(): SessionFold {
   return {
-    renders: 0, renderSteps: new Set(), skillLoads: 0, skillLoadDirect: 0, skillLoadStep: undefined,
+    renders: 0, renderSteps: new Set(), skillLoads: 0, skillLoadSteps: new Set(), skillLoadStep: undefined,
     validationFailures: 0, retrySteps: new Set(), failedTurns: new Set(),
     actionFollowups: 0, actionSteers: 0, silentActions: 0, actionMessageTokens: 0,
     turns: new Set(), steps: 0, stepsAfterSkillLoad: 0, dslOutput: 0, resultRender: 0,
     usage: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0, with: 0, missing: 0 },
-    retryOutput: 0, lastTurn: 0,
+    retryOutput: 0, lastTurn: undefined, lastStep: undefined,
   }
 }
 
@@ -158,7 +159,7 @@ export class DfxRecorder {
       actionFollowups: fold.actionFollowups,
       actionSteers: fold.actionSteers,
       silentActions: fold.silentActions,
-      extraSteps: fold.renderSteps.size + fold.skillLoadDirect + fold.retrySteps.size,
+      extraSteps: new Set([...fold.renderSteps, ...fold.skillLoadSteps]).size,
       turns: fold.turns.size,
       steps: fold.steps,
       measured: {
@@ -204,22 +205,25 @@ export class DfxRecorder {
   /** Fold one session event into counters; the public seam for tests and replay. */
   ingest(sessionId: string, event: { type: string; time: number; data?: unknown }): void {
     const fold = this.fold(sessionId)
+    const data = (event.data ?? {}) as Record<string, unknown>
+    const turn = typeof data.turn === 'number' ? data.turn : undefined
+    const step = typeof data.step === 'number' ? data.step : undefined
+    if (turn !== undefined) fold.lastTurn = turn
+    if (step !== undefined) fold.lastStep = step
     if (event.type === GENUI_RECORD_TYPE) {
-      const payload = (event.data ?? {}) as Record<string, unknown>
+      const payload = data
       const meta = readGenuiMeta(payload.meta)
       if (meta !== undefined) {
         fold.renders += 1
         fold.dslOutput += typeof payload.dslTokens === 'number' ? payload.dslTokens : 0
-        this.persist({ ts: event.time, sessionId, kind: 'render', detail: { dslTokens: typeof payload.dslTokens === 'number' ? payload.dslTokens : 0, source: 'record' } })
+        this.persist({ ts: event.time, sessionId, kind: 'render', turn: fold.lastTurn, step: fold.lastStep, detail: { dslTokens: typeof payload.dslTokens === 'number' ? payload.dslTokens : 0, source: 'record' } })
       } else if (typeof payload.error === 'string') {
         fold.validationFailures += 1
-        this.persist({ ts: event.time, sessionId, kind: 'failure', detail: { source: 'record' } })
+        if (fold.lastTurn !== undefined) fold.failedTurns.add(fold.lastTurn)
+        this.persist({ ts: event.time, sessionId, kind: 'failure', turn: fold.lastTurn, step: fold.lastStep, detail: { source: 'record' } })
       }
       return
     }
-    const data = event.data as Record<string, unknown>
-    const turn = typeof data.turn === 'number' ? data.turn : undefined
-    const step = typeof data.step === 'number' ? data.step : undefined
     const stepKey = turn !== undefined && step !== undefined ? String(turn) + ':' + String(step) : undefined
     switch (event.type) {
       case 'turn/start':
@@ -238,17 +242,26 @@ export class DfxRecorder {
             const args = JSON.parse(String(data.arguments ?? '{}')) as { name?: unknown }
             if (args.name === 'a2ui-genui') {
               fold.skillLoads += 1
-              fold.skillLoadDirect += 1
+              if (stepKey !== undefined) fold.skillLoadSteps.add(stepKey)
               fold.skillLoadStep = fold.steps
               this.persist({ ts: event.time, sessionId, kind: 'skill-load', turn, step, detail: { direct: true } })
             }
           } catch { /* malformed skill arguments carry no genui attribution */ }
         } else if (name === 'run_code') {
-          const code = String(data.arguments ?? '')
+          let code = ''
+          try { code = String(JSON.parse(String(data.arguments ?? '{}')).code ?? '') } catch { /* keep empty */ }
           if (/tools\.skill\(\s*\{\s*name:\s*["']a2ui-genui/.test(code)) {
             fold.skillLoads += 1
+            if (stepKey !== undefined) fold.skillLoadSteps.add(stepKey)
             fold.skillLoadStep = fold.steps
             this.persist({ ts: event.time, sessionId, kind: 'skill-load', turn, step, detail: { direct: false } })
+          }
+          if (/tools\.genui_render\s*\(/.test(code)) {
+            if (stepKey !== undefined) {
+              fold.renderSteps.add(stepKey)
+              if (turn !== undefined && fold.failedTurns.has(turn)) fold.retrySteps.add(stepKey)
+            }
+            this.persist({ ts: event.time, sessionId, kind: 'step-mark', turn, step })
           }
         }
         break
@@ -324,7 +337,7 @@ export class DfxRecorder {
           break
         case 'skill-load':
           fold.skillLoads += 1
-          if (record.detail?.direct === true) fold.skillLoadDirect += 1
+          fold.skillLoadSteps.add(String(record.turn) + ':' + String(record.step))
           fold.skillLoadStep = fold.steps
           break
         case 'failure':

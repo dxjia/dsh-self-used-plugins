@@ -46,7 +46,8 @@ describe('DfxRecorder', () => {
     expect(summary.retrySteps).toBe(1)
     expect(summary.actionFollowups).toBe(1)
     expect(summary.silentActions).toBe(1)
-    expect(summary.extraSteps).toBe(3 + 1 + 1)
+    // renderSteps {1:2,1:3,1:4} ∪ skillLoadSteps {1:1} = 4; retry step already in renderSteps
+    expect(summary.extraSteps).toBe(4)
     expect(summary.measured.inputTokens).toBe(200)
     expect(summary.measured.outputTokens).toBe(60)
     expect(summary.measured.stepsWithUsage).toBe(2)
@@ -55,20 +56,26 @@ describe('DfxRecorder', () => {
   })
 
 
-  it('attributes nested PTC renders from plugin records alone', async () => {
+  it('counts nested PTC skill-load and render as model steps', async () => {
     const recorder = new DfxRecorder(await tempDir())
     const meta = { version: '1.0', surfaceId: 's', catalogId: 'c', messages: [{}], title: null }
     recorder.ingest('ptc', event('tool/call', { turn: 1, step: 1, callId: 'r1', name: 'run_code', arguments: JSON.stringify({ code: 'const s = await tools.skill({ name: "a2ui-genui" });' }) }, 0))
-    recorder.ingest('ptc', event('plugin:a2ui-genui/surface', { callId: 'n1', meta, dslTokens: 50 }, 1))
-    recorder.ingest('ptc', event('plugin:a2ui-genui/surface', { callId: 'n2', error: 'GENUI_INVALID_SPEC' }, 2))
-    recorder.ingest('ptc', event('plugin:a2ui-genui/surface', { callId: 'n3', meta, dslTokens: 60 }, 3))
-    recorder.ingest('ptc', event('assistant/message', { turn: 1, step: 1, usage }, 4))
+    recorder.ingest('ptc', event('tool/call', { turn: 1, step: 2, callId: 'r2', name: 'run_code', arguments: JSON.stringify({ code: 'await tools.genui_render({ express: "root = Text(...)" })' }) }, 1))
+    recorder.ingest('ptc', event('plugin:a2ui-genui/surface', { callId: 'n1', meta, dslTokens: 50 }, 2))
+    recorder.ingest('ptc', event('plugin:a2ui-genui/surface', { callId: 'n2', error: 'GENUI_INVALID_SPEC' }, 3))
+    recorder.ingest('ptc', event('tool/call', { turn: 1, step: 3, callId: 'r3', name: 'run_code', arguments: JSON.stringify({ code: 'await tools.genui_render({ express: "root = Fixed()" })' }) }, 4))
+    recorder.ingest('ptc', event('plugin:a2ui-genui/surface', { callId: 'n3', meta, dslTokens: 60 }, 5))
+    recorder.ingest('ptc', event('assistant/message', { turn: 1, step: 3, usage }, 6))
     const summary = await recorder.summarize('ptc')
     expect(summary.renders).toBe(2)
     expect(summary.validationFailures).toBe(1)
+    expect(summary.skillLoads).toBe(1)
+    expect(summary.renderSteps).toBe(2)
+    expect(summary.retrySteps).toBe(1)
     expect(summary.estimated.dslOutput).toBe(110)
-    expect(summary.estimated.extraOutput).toBe(110)
-    expect(summary.extraSteps).toBe(0)
+    expect(summary.estimated.extraOutput).toBe(140)
+    // skill-load step {1:1} + render steps {1:2,1:3} = 3; retry step already counted
+    expect(summary.extraSteps).toBe(3)
   })
   it('marks steps without adapter usage as missing', async () => {
     const recorder = new DfxRecorder(await tempDir())

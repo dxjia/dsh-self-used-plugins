@@ -40,7 +40,7 @@ const events = []
 for (const file of files) events.push(...await readJsonl(join(sessionRoot, file)))
 events.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
 
-let turns = 0, steps = 0, renderSteps = new Set(), skillLoads = 0, failures = 0
+let turns = 0, steps = 0, renderSteps = new Set(), skillLoads = 0, skillLoadSteps = new Set(), failures = 0
 const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, with: 0, missing: 0 }
 const genuiCalls = new Set()
 for (const event of events) {
@@ -51,7 +51,20 @@ for (const event of events) {
     renderSteps.add(String(data.turn) + ':' + String(data.step))
   }
   if (event.type === 'tool/call' && data.name === 'skill') {
-    try { if (JSON.parse(data.arguments ?? '{}').name === 'a2ui-genui') skillLoads += 1 } catch {}
+    try {
+      if (JSON.parse(data.arguments ?? '{}').name === 'a2ui-genui') {
+        skillLoads += 1
+        skillLoadSteps.add(String(data.turn) + ':' + String(data.step))
+      }
+    } catch {}
+  }
+  if (event.type === 'tool/call' && data.name === 'run_code') {
+    const code = String((data.arguments && JSON.parse(data.arguments).code) || '')
+    if (/tools\.skill\(\s*\{\s*name:\s*["']a2ui-genui/.test(code)) {
+      skillLoads += 1
+      skillLoadSteps.add(String(data.turn) + ':' + String(data.step))
+    }
+    if (/tools\.genui_render\s*\(/.test(code)) renderSteps.add(String(data.turn) + ':' + String(data.step))
   }
   if (event.type === 'tool/result' && data.error && genuiCalls.has(data.message?.toolCallId)) failures += 1
   if (event.type === 'assistant/message') {
@@ -91,7 +104,7 @@ try {
 console.log(JSON.stringify({
   sessionId, source: 'session-jsonl-replay',
   turns, steps, renderSteps: renderSteps.size, skillLoads, failures,
-  extraSteps: renderSteps.size + skillLoads,
+  extraSteps: new Set([...renderSteps, ...skillLoadSteps]).size,
   measured: usage,
   onlineDfxRecords: online?.records ?? 0,
   recordRenders, recordFailures, recordDslEstimate,
