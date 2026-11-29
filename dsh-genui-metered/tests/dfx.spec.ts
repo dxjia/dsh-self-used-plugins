@@ -1,5 +1,7 @@
 /** DFX attribution, dual-track totals, and JSONL replay behavior. */
-import { mkdtemp, rm } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { appendFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -83,6 +85,31 @@ describe('DfxRecorder', () => {
     const summary = await recorder.summarize('s2')
     expect(summary.measured.stepsMissingUsage).toBe(1)
     expect(summary.measured.stepsWithUsage).toBe(0)
+  })
+
+  it('replays a PTC session from the raw event stream, not the legacy jsonl', async () => {
+    const dir = await tempDir()
+    const sessionsDir = await tempDir()
+    const sid = 'ptc-stream'
+    const meta = { version: '1.0', surfaceId: 's', catalogId: 'c', messages: [{}], title: null }
+    const legacy = JSON.stringify({ ts: 1, sessionId: sid, kind: 'render', detail: { dslTokens: 40, source: 'record' } }) + '\n'
+    await mkdir(dir, { recursive: true })
+    await appendFile(join(dir, sid + '.jsonl'), legacy)
+    const events = [
+      { type: 'tool/call', seq: 0, time: 1000, data: { turn: 1, step: 1, name: 'run_code', arguments: JSON.stringify({ code: 'const s = await tools.skill({ name: "a2ui-genui" });' }) } },
+      { type: 'tool/call', seq: 1, time: 1001, data: { turn: 1, step: 2, name: 'run_code', arguments: JSON.stringify({ code: 'await tools.genui_render({ express: "root = Text(...)" })' }) } },
+      { type: 'plugin:a2ui-genui/surface', seq: 2, time: 1002, data: { callId: 'n1', meta, dslTokens: 40 } },
+      { type: 'assistant/message', seq: 3, time: 1003, data: { turn: 1, step: 2, usage } },
+    ]
+    const raw = events.map(e => JSON.stringify(e)).join('\n') + '\n'
+    mkdirSync(join(sessionsDir, sid), { recursive: true })
+    writeFileSync(join(sessionsDir, sid, 'session.v4.jsonl.zstd'), execFileSync('zstd', ['-c'], { input: raw }))
+    const recorder = new DfxRecorder(dir, sessionsDir)
+    const summary = await recorder.summarize(sid)
+    expect(summary.extraSteps).toBe(2)
+    expect(summary.skillLoads).toBe(1)
+    expect(summary.renders).toBe(1)
+    expect(summary.renderSteps).toBe(1)
   })
 
   it('replays persisted records into a fresh recorder', async () => {

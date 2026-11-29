@@ -1,4 +1,6 @@
 /** Token and round-trip DFX: event attribution, dual-track accounting, JSONL persistence. */
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync } from 'node:fs'
 import { appendFile, mkdir, readFile, readdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -114,13 +116,16 @@ export function residentOverheadEstimate(): number {
 export class DfxRecorder {
   private readonly folds = new Map<string, SessionFold>()
   private readonly dir: string
+  private readonly sessionsDir: string
+  private persistEnabled = true
   private readonly resident = residentOverheadEstimate()
   private readonly skillBody = estimateText(A2UI_SKILL_CONTENT)
   private readonly resultRender = estimateText(RESULT_RENDER_SAMPLE)
 
   /** @param dir - override for the record directory; defaults to ~/.dsh/genui-dfx. */
-  constructor(dir?: string) {
+  constructor(dir?: string, sessionsDir?: string) {
     this.dir = dir ?? join(homedir(), '.dsh', 'genui-dfx')
+    this.sessionsDir = sessionsDir ?? join(homedir(), '.dsh', 'sessions')
   }
 
   /** Subscribe the recorder to the session event stream for the fiber lifetime. */
@@ -308,6 +313,7 @@ export class DfxRecorder {
   private readonly genuiCalls = new Set<string>()
 
   private persist(record: DfxRecord): void {
+    if (!this.persistEnabled) return
     const line = JSON.stringify(record) + '\n'
     void mkdir(this.dir, { recursive: true })
       .then(() => appendFile(join(this.dir, record.sessionId + '.jsonl'), line))
@@ -315,6 +321,44 @@ export class DfxRecorder {
   }
 
   private async replay(sessionId: string): Promise<void> {
+    const events = this.readSessionEvents(sessionId)
+    if (events !== undefined && events.length > 0) {
+      const previous = this.persistEnabled
+      this.persistEnabled = false
+      try {
+        for (const event of events) this.ingest(sessionId, event)
+      } finally {
+        this.persistEnabled = previous
+      }
+      return
+    }
+    await this.replayJsonl(sessionId)
+  }
+
+  /** Locate and read one session's raw event stream, or undefined when unavailable. */
+  private readSessionEvents(sessionId: string): { type: string; time: number; data?: unknown }[] | undefined {
+    const root = this.sessionsDir
+    if (!existsSync(root)) return undefined
+    let file = join(root, sessionId, 'session.v4.jsonl.zstd')
+    if (!existsSync(file)) {
+      for (const slug of readdirSync(root)) {
+        const candidate = join(root, slug, sessionId, 'session.v4.jsonl.zstd')
+        if (existsSync(candidate)) { file = candidate; break }
+      }
+      if (!existsSync(file)) return undefined
+    }
+    try {
+      const text = execFileSync('zstd', ['-d', '-c', file], { maxBuffer: 1 << 28 }).toString('utf8')
+      const parsed = text.split('\n').filter(Boolean).map(line => {
+        try { return JSON.parse(line) as { type?: string; seq?: number; time?: number; data?: unknown } } catch { return undefined }
+      }).filter((e): e is { type: string; seq?: number; time?: number; data?: unknown } => e !== undefined && typeof e.type === 'string')
+      parsed.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
+      return parsed.map(e => ({ type: e.type, time: e.time ?? 0, data: e.data }))
+    } catch { return undefined }
+  }
+
+  /** Fall back to the persisted DFX JSONL when the raw session stream is gone. */
+  private async replayJsonl(sessionId: string): Promise<void> {
     const fold = this.fold(sessionId)
     let text: string
     try {
@@ -326,7 +370,11 @@ export class DfxRecorder {
       try { record = JSON.parse(line) as DfxRecord } catch { continue }
       switch (record.kind) {
         case 'render':
-          fold.renderSteps.add(String(record.turn) + ':' + String(record.step))
+          if (record.turn !== undefined && record.step !== undefined) {
+            fold.renderSteps.add(String(record.turn) + ':' + String(record.step))
+          } else {
+            fold.renderSteps.add('legacy:' + String(fold.renders))
+          }
           fold.renders += 1
           fold.dslOutput += record.detail?.source === 'record'
             ? Number(record.detail?.dslTokens ?? 0)
