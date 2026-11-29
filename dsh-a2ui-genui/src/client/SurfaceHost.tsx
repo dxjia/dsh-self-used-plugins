@@ -1,19 +1,22 @@
-/** Self-contained lazy renderer chunk: basic catalog, VegaChart implementation, vega runtime. */
-/** Self-contained A2UI renderer chunk: basic catalog plus VegaChart React implementation. */
+/** Self-contained lazy renderer chunk: basic catalog, VegaChart element, vega runtime. */
 import { useEffect, useState } from 'react'
 import { Catalog, MessageProcessor } from '@a2ui/web_core'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
 import { A2uiSurface, type ReactCatalogComponent } from '@a2ui/react'
 import type { GenuiActionPayload } from '../remote.ts'
 import type { GenuiMeta } from './meta.ts'
-import { VEGACHART_CATALOG_ID } from '../chart/api.ts'
-import { VegaChartImplementation } from './chart/implementation.tsx'
+import { VegaChartApi, VEGACHART_CATALOG_ID } from '../chart/api.ts'
+import { GenuiVegaChartElement } from './chart/element.ts'
 
-/** Renderer-face VegaChart catalog; its view lazy-loads the vega chunk per chart. */
+if (typeof customElements !== 'undefined' && !customElements.get(GenuiVegaChartElement.tagName)) {
+  customElements.define(GenuiVegaChartElement.tagName, GenuiVegaChartElement)
+}
+
+/** Renderer-face VegaChart catalog; a web component so tabs and columns can host it. */
 const vegaCatalog = new Catalog(
   VEGACHART_CATALOG_ID,
   '1.0',
-  [VegaChartImplementation],
+  [{ ...VegaChartApi, tagName: GenuiVegaChartElement.tagName, element: GenuiVegaChartElement }],
   [],
   {
     schemaUri: 'https://json-schema.org/draft/2020-12/schema',
