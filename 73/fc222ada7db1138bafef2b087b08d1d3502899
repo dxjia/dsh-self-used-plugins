@@ -1,0 +1,69 @@
+dsh-genui-metered/tests/setup.ts
+  s_1133d5081b0b1b::t_05b3c3dd6bce7b 6-10
+  s_1133d5081b0b1b::t_a4e78636930976 1-5
+dsh-genui-metered/vitest.config.ts
+  s_1133d5081b0b1b::t_736b0294e0bae1 7
+  s_1133d5081b0b1b::t_9c858640e5e22f 6,8-9
+README.md
+  s_1133d5081b0b1b::t_0a6944e8d0522f 19,34,48,77
+README.zh.md
+  s_1133d5081b0b1b::t_085136794a9fa5 19,34,48,77
+dsh-genui-metered/DESIGN.md
+  s_1133d5081b0b1b::t_9910dff51fd31d 1,5,14,220,222,256,260,276-278,465
+dsh-genui-metered/NOTICE
+  s_1133d5081b0b1b::t_f41910d2d84b8a 1
+dsh-genui-metered/README.md
+  s_1133d5081b0b1b::t_75db4c36b7da26 1,19,22,28
+dsh-genui-metered/cordis.patch.yml
+  s_1133d5081b0b1b::t_02bbf4973defb0 3
+dsh-genui-metered/package.json
+  s_1133d5081b0b1b::t_a648c6560c27b7 2,129
+dsh-genui-metered/scripts/build-skill.mjs
+  s_1133d5081b0b1b::t_02841eae1e2091 100
+dsh-genui-metered/src/client/DfxPanel.tsx
+  s_1133d5081b0b1b::t_db3eff8d07e0e6 31-34,97-99,101,108,114,116-118,121-123,129-130,138-140,149
+dsh-genui-metered/src/client/GenuiCardSurface.tsx
+  s_1133d5081b0b1b::t_186a7f4c776424 27,96-99,103,105-106,111,113,115-119,123-125,137,144
+dsh-genui-metered/src/client/GenuiToolRow.tsx
+  s_1133d5081b0b1b::t_d7cda8b260b8f9 14,18,24,26,29
+dsh-genui-metered/src/client/styles.ts
+  s_1133d5081b0b1b::t_e16457e1f31f15 5,16,25,30,34-37,40,44-72,80
+dsh-genui-metered/src/remote.ts
+  s_1133d5081b0b1b::t_c05567bb3918e3 10,109,116,123,128,136
+dsh-genui-metered/src/skill-content.ts
+  s_1133d5081b0b1b::t_4f504866c13524 5
+dsh-genui-metered/tests/bundle-loader.spec.tsx
+  s_1133d5081b0b1b::t_aaaddae0766d6e 36,49
+dsh-genui-metered/tests/consumed.spec.tsx
+  s_1133d5081b0b1b::t_c8b1772af203ec 22
+dsh-genui-metered/tests/zoom.spec.tsx
+  s_1133d5081b0b1b::t_6c74e207ba51f7 18,22-23
+dsh-genui-metered/tsdown.config.ts
+  s_1133d5081b0b1b::t_01c8d3c444fd16 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.10",
+  "base_commit_sha": "73fc222ada7db1138bafef2b087b08d1d3502899",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "qwen4-max"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4-pro":{"additions":19,"deletions":6,"traces":["t_a4e78636930976","t_05b3c3dd6bce7b","t_9c858640e5e22f","t_736b0294e0bae1","t_0aaaa3f853c747","t_116aa23cd70327","t_3484aaef8f7d05","t_7373c657ac1bc4","t_8344c962db069e","t_99637e2669d46f","t_9f28d1e256275d","t_a9c2b1c58edbe8","t_b21e63aa62474f","t_b885916996a614","t_d6973a637d64bb","t_ebaef6fc40ca02","t_f63bc55095cb5d"]},"kimi-k3.1-pro":{"traces":["t_06df65667ece2b","t_17298c639e5e85","t_403424fca85489","t_7afe46b81178db","t_80626529c4794a","t_985545f2ae4d47","t_992f899d94ecbe","t_9e2320547be8a0","t_b706f5733f92ea","t_c3af41ad8d0e05","t_d0ffef5a8dc12b","t_d2a50d990b5c45","t_db7e617216cc73","t_dc0b5b5602f6f5","t_e456ff3c34ced6","t_ed18fc30a78831","t_eef34b7533957f","t_f016d0c6486fd4"]},"zhipu/glm-5.4":{"traces":["t_03e1c8840f6552","t_26e9836c158922","t_2787d56e66deca","t_57f8d12617a16b","t_6c09b853c2c9bf","t_710e2141f5dd85","t_7111485d6a361a","t_7820ce3a9a47ff","t_9c0fe3e880cf52","t_c0236a89dce194","t_c506e74d751d57","t_c54fc21c65a876","t_dd88940f2262e7"]}},
+        "stats_total_additions": 19,
+        "stats_total_deletions": 6
+      }
+    }
+  }
+}
