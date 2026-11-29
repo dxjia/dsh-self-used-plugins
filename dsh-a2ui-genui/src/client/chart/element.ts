@@ -91,7 +91,9 @@ export class GenuiVegaChartElement extends A2uiLitElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed)
-    if (this.hasValidDimensions) void this.renderChart()
+    // Re-render on every controller update (node swap on tab switch reuses this
+    // element instance without reconnecting it), independent of the size gate.
+    void this.renderChart()
   }
 
   private observeContainer(): void {
@@ -105,10 +107,8 @@ export class GenuiVegaChartElement extends A2uiLitElement {
           if (width > 0) {
             const changed = Math.round(width) !== this.containerWidth
             this.containerWidth = Math.round(width)
-            if (!this.hasValidDimensions || changed) {
-              this.hasValidDimensions = true
-              void this.renderChart()
-            }
+            this.hasValidDimensions = true
+            if (changed) void this.renderChart()
           } else {
             this.hasValidDimensions = false
           }
@@ -136,6 +136,7 @@ export class GenuiVegaChartElement extends A2uiLitElement {
     const container = this.container
     if (spec === null || container === null) return
     this.embedding = true
+    this.hasValidDimensions = true
     this.view?.finalize()
     container.replaceChildren()
     const css = getComputedStyle(document.documentElement)
