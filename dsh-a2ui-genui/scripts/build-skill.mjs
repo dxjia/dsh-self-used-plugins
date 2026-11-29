@@ -82,6 +82,13 @@ const usage = [
   "root = Card(Column([Text(\"Leaderboard\"), lst]))",
   "$/items = [{rank: \"1\", name: \"Alpha\", score: \"1500\"}, {rank: \"2\", name: \"Beta\", score: \"1400\"}]",
   "",
+  "Chart choice: numeric rankings, trends, and comparisons should prefer VegaChart (bar for rankings/categories, line for trends) over text tables; tables only when exact per-row lookup matters.",
+  "",
+  "### Example: ranking as a bar chart",
+  "",
+  "chart = VegaChart({data: {values: [{model: \"Alpha\", elo: 1527}, {model: \"Beta\", elo: 1506}, {model: \"Gamma\", elo: 1488}]}, mark: \"bar\", encoding: {x: {field: \"model\", type: \"nominal\", sort: \"-y\"}, y: {field: \"elo\", type: \"quantitative\"}, tooltip: [{field: \"model\"}, {field: \"elo\"}]}}, 260)",
+  "root = Card(Column([Text(\"Model ranking (Elo)\"), chart]))",
+  "",
 ].join('\n')
 
 const content = coreAdapted.trimEnd() + '\n\n' + catalog.trimEnd() + '\n' + usage

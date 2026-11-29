@@ -10,7 +10,7 @@ import { GENUI_RECORD_TYPE } from './record.ts'
 
 /** Model-visible policy and usage contract; the resident token budget lives here. */
 export const TOOL_DESCRIPTION =
-  'Render an interactive UI view inline in the conversation when a visual or interactive presentation materially helps the answer: forms, comparisons, dashboards, status cards, pickers, diagrams, and step-by-step visual explanations. Render needed figures as cards with inline SVG images, not ASCII art. Prefer plain text for most answers; never use UI for simple factual lookups. Load the a2ui-genui skill before first use. The user sees the rendered card at the call position; refer to it in prose instead of repeating its content as text.'
+  'Render an interactive UI view inline in the conversation when a visual or interactive presentation materially helps the answer: forms, comparisons, dashboards, status cards, pickers, charts, diagrams, and step-by-step visual explanations. Prefer VegaChart for numeric rankings, trends, and comparisons. Render needed figures as cards with inline SVG images, not ASCII art. Prefer plain text for most answers; never use UI for simple factual lookups. Load the a2ui-genui skill before first use. The user sees the rendered card at the call position; refer to it in prose instead of repeating its content as text.'
 
 /** Bounds and failure budget resolved from plugin config. */
 export interface GenuiToolLimits extends CompileLimits {
