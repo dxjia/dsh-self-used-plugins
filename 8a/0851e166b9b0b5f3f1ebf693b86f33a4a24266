@@ -1,0 +1,57 @@
+dsh-genui-metered/scripts/build-skill.mjs
+  s_1133d5081b0b1b::t_1058d72731eb0e 72,74-76
+dsh-genui-metered/src/client/chart/theme.ts
+  s_1133d5081b0b1b::t_65305e7371cbf0 1-104,111-147
+  s_1133d5081b0b1b::t_6c5699a8b884b3 105-107,148
+  s_1133d5081b0b1b::t_d9c353a428d8d9 108-110
+dsh-genui-metered/src/client/chart/element.ts
+  s_1133d5081b0b1b::t_e1276f1033011e 109,311-313,316-317
+  s_1133d5081b0b1b::t_99a44a10e43d49 256,259-260,263-265,314-315
+  s_1133d5081b0b1b::t_8245f7396fdd0d 398-400,403,407
+  s_1133d5081b0b1b::t_906ea7d19bc7d8 86-88,106,108,126-130,172
+  s_1133d5081b0b1b::t_a6a967ad27585f 271-272,274-275
+  s_1133d5081b0b1b::t_c7657b145356f8 6
+  s_1133d5081b0b1b::t_194b1afb07c179 15-57,61-63,65-66,69-85,89-105,107,123-125,131-171,173-186
+  s_1133d5081b0b1b::t_23c90d7860082d 431
+  s_1133d5081b0b1b::t_3012753e768021 257-258,261-262
+  s_1133d5081b0b1b::t_0fdc7112a94ca9 187,189-246,249-255,266-270,278-280
+  s_1133d5081b0b1b::t_6693b8cb2af81e 4,395-397,401-402,404-406,408-409,411
+  s_1133d5081b0b1b::t_37c6a8a610fd2e 412-414
+  s_1133d5081b0b1b::t_db56c531ce8381 115
+  s_1133d5081b0b1b::t_7ad39c2354e6b8 393-394,418-427
+  s_1133d5081b0b1b::t_cbdb27e7a6982d 110-114,116-122
+  s_1133d5081b0b1b::t_52165f201ea5f7 273,416
+  s_1133d5081b0b1b::t_c09c39a32ade34 188
+dsh-genui-metered/DESIGN.md
+  s_1133d5081b0b1b::t_777bb3e3247dc8 558-570
+dsh-genui-metered/tests/chart-style.spec.ts
+  s_1133d5081b0b1b::t_f4acab33c7e579 1-117
+dsh-genui-metered/src/skill-content.ts
+  s_1133d5081b0b1b::t_c697f0dca270f2 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.10",
+  "base_commit_sha": "8a0851e166b9b0b5f3f1ebf693b86f33a4a24266",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4.1-flash":{"additions":878,"deletions":147}},
+        "stats_total_additions": 878,
+        "stats_total_deletions": 147
+      }
+    }
+  }
+}
