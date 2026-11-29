@@ -555,6 +555,6 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 
 为使 Express 可导出，`genui_render` 现在把 `args.express` 同时写入 plugin record 的 meta 和 tool result 的 presentationMeta；`GenuiMeta.express` 为可选字段，历史记录缺失时菜单项置灰并提示。
 
-PNG 由 `html-to-image` 的 `toPng` 对卡片 DOM 栅格化，导出时排除带 `data-export-skip` 的卡片操作按钮；折叠态卡片会临时展开取全量内容，截完恢复。
+**导出版式修正（2026-11-30）**：PNG 只截 surface 内容（卡片标题栏与展开按钮属于外壳，且 surface 自带标题），并在捕获期间临时给真实节点加 16px padding、取最近的非透明祖先背景色，截图后恢复样式。不能用 html-to-image 的 `width/height/style` 组合：它把 style 应用到克隆体却仍按原节点尺寸建画布，导致内容右下偏移、左上露出白边、右下被裁。
 
-**构建约束**：`html-to-image` 必须静态导入。动态 `import()` 会让 rolldown 抽出共享 runtime chunk，主 chunk 产生同步跨 chunk `require`，而客户端 loader 无法服务（与之前 SurfaceHost 的坑同源）。此外 rolldown 会额外抽出 `client.rolldown-runtime.js`，已由 `generateBundle` 确定性内联并删除该 chunk；构建后应校验 `grep -c 'require("\./client' lib/client.js` 为 0。
+另记一条工具链事实：headless Chromium 的 `--virtual-time-budget` 下 **requestAnimationFrame 完全不推进**（setTimeout 正常），而 html-to-image 内部依赖 rAF，因此 PNG 像素级自动验证需要 puppeteer/CDP；当前以单元测试断言参数与样式行为，最终效果由实机确认。

@@ -67,11 +67,6 @@ function CloseIcon() {
   )
 }
 
-/** Resolve after two frames so a layout change is committed before capture. */
-async function afterPaint(): Promise<void> {
-  await new Promise<void>(resolve => { requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) }) })
-}
-
 /** Render one card; the export menu saves artifacts and zoom opens an enlarged view. */
 export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }: GenuiCardSurfaceProps) {
   const contentRef = useRef<HTMLDivElement>(null)
@@ -147,18 +142,12 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
   const exportPng = (): void => {
     setMenuOpen(false)
     void run(async () => {
-      // Capture the surface itself: the card title bar and expand toggle are
-      // chrome around it and must not appear in the exported image.
+      // Capture the surface itself: the card title bar and toggle are chrome
+      // around it and must not appear. The content element keeps its full
+      // height even when the card is collapsed, so no expansion is needed.
       const node = contentRef.current
       if (node === null) return
-      const wasExpanded = expanded
-      // A collapsed card only paints its preview, so capture the full content.
-      if (clamped) { setExpanded(true); await afterPaint() }
-      try {
-        await saveFile(await pngFile(meta, node))
-      } finally {
-        if (clamped && !wasExpanded) setExpanded(false)
-      }
+      await saveFile(await pngFile(meta, node))
     })
   }
   return (

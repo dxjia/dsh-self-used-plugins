@@ -92,6 +92,22 @@ function themeToken(name: string, fallback: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
 }
 
+/** True when a computed color paints nothing. */
+function isTransparent(color: string): boolean {
+  return color === '' || color === 'transparent' || color === 'rgba(0, 0, 0, 0)'
+}
+
+/** Nearest opaque background from the node upwards, so the image never shows white gutters. */
+function resolveBackground(node: HTMLElement): string {
+  let current: HTMLElement | null = node
+  while (current !== null) {
+    const color = getComputedStyle(current).backgroundColor
+    if (!isTransparent(color)) return color
+    current = current.parentElement
+  }
+  return themeToken('--dsw-alias-bg-layer-1', '#ffffff')
+}
+
 /** Padding added around the captured surface so content does not touch the edges. */
 const EXPORT_PADDING_PX = 16
 
@@ -99,19 +115,41 @@ const EXPORT_PADDING_PX = 16
  * Render one DOM subtree to PNG, keeping only the surface content (card chrome
  * such as the title bar and toggle stays out). Elements carrying
  * data-export-skip inside the surface are excluded too.
+ *
+ * Padding is applied to the clone, so the canvas is grown by the same amount:
+ * sizing it to the bare node would shift the content and clip the far edges.
  */
 export async function pngFile(meta: GenuiMeta, node: HTMLElement): Promise<ExportFile> {
-  const dataUrl = await toPng(node, {
-    pixelRatio: 2,
-    backgroundColor: themeToken('--dsw-alias-bg-layer-1', '#ffffff'),
-    style: {
-      padding: EXPORT_PADDING_PX + 'px',
-      backgroundColor: themeToken('--dsw-alias-bg-layer-1', '#ffffff'),
-    },
-    cacheBust: true,
-    filter: element => !(element instanceof HTMLElement && element.hasAttribute('data-export-skip')),
-  })
-  const response = await fetch(dataUrl)
-  const blob = await response.blob()
-  return { name: baseFileName(meta) + '.png', blob }
+  const background = resolveBackground(node)
+  const previousPadding = node.style.padding
+  const previousBackground = node.style.background
+  // Padding is applied to the real node rather than through the library's
+  // size options: those resize the clone without resizing the canvas, which
+  // pushed content down-right and left white gutters on the top and left.
+  node.style.padding = EXPORT_PADDING_PX + 'px'
+  node.style.background = background
+  void node.getBoundingClientRect()
+  try {
+    const dataUrl = await toPng(node, {
+      pixelRatio: 2,
+      backgroundColor: background,
+      cacheBust: true,
+      filter: element => !(element instanceof HTMLElement && element.hasAttribute('data-export-skip')),
+    })
+    return { name: baseFileName(meta) + '.png', blob: dataUrlToBlob(dataUrl) }
+  } finally {
+    node.style.padding = previousPadding
+    node.style.background = previousBackground
+  }
+}
+
+/** Decode a PNG data URL into a blob without a network round trip. */
+function dataUrlToBlob(dataUrl: string): Blob {
+  const comma = dataUrl.indexOf(',')
+  const meta = dataUrl.slice(0, comma)
+  const binary = atob(dataUrl.slice(comma + 1))
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+  const mime = /data:([^;]+)/.exec(meta)?.[1] ?? 'image/png'
+  return new Blob([bytes], { type: mime })
 }
