@@ -1,62 +1,284 @@
 /** VegaChart web component: registrable by both the React renderer and lit renderNode. */
 import { css, html, type PropertyValues } from 'lit'
 import { A2uiLitElement } from '@a2ui/web_core/v1_0'
+import { compile } from 'vega-lite'
 import vegaEmbed from 'vega-embed'
+import { chartConfig, readChartTheme, type ChartTheme } from './theme.ts'
 
 /** Default chart height when the surface does not specify one. */
 const DEFAULT_HEIGHT = 290
-
-/** Distinct categorical palette for multi-series charts. */
-const CATEGORY_PALETTE = ['#5b8ff9', '#61ddaa', '#65789b', '#f6bd16', '#7262fd', '#78d3f8', '#9661bc', '#f6903d', '#008685', '#f08bb4']
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function markType(mark: unknown): string | undefined {
-  if (typeof mark === 'string') return mark
-  if (isPlainObject(mark)) return typeof mark.type === 'string' ? mark.type : undefined
-  return undefined
+/** Normalised mark descriptor read from a string or object mark. */
+function markOf(mark: unknown): { type: string | undefined; object: Record<string, unknown> } {
+  if (typeof mark === 'string') return { type: mark, object: {} }
+  if (isPlainObject(mark)) return { type: typeof mark.type === 'string' ? mark.type : undefined, object: mark }
+  return { type: undefined, object: {} }
+}
+
+/** Rebuild a mark as an object carrying the given extra style properties. */
+function withMark(mark: unknown, extra: Record<string, unknown>): Record<string, unknown> {
+  const { type, object } = markOf(mark)
+  return { ...object, ...(type === undefined ? {} : { type }), ...extra }
+}
+
+/** Channels present on one encoding, keyed by channel name. */
+function channelMap(spec: Record<string, unknown>): Record<string, unknown> {
+  return isPlainObject(spec.encoding) ? spec.encoding : {}
+}
+
+/** Whether a channel definition is quantitative. */
+function isQuant(encoding: Record<string, unknown>, channel: string): boolean {
+  const def = encoding[channel]
+  return isPlainObject(def) && def.type === 'quantitative'
+}
+
+/** Whether a channel definition is nominal or ordinal. */
+function isDiscrete(encoding: Record<string, unknown>, channel: string): boolean {
+  const def = encoding[channel]
+  return isPlainObject(def) && (def.type === 'nominal' || def.type === 'ordinal')
+}
+
+/** Vertical gradient paint used for single-series fills. */
+function gradientFill(stops: readonly [string, string]): Record<string, unknown> {
+  return {
+    gradient: 'linear',
+    x1: 0,
+    y1: 0,
+    x2: 0,
+    y2: 1,
+    stops: [
+      { offset: 0, color: stops[0] },
+      { offset: 1, color: stops[1] },
+    ],
+  }
 }
 
 /**
- * Decorates bar charts without mutating the model spec. A quantitative axis
- * whose explicit domain excludes zero needs an explicit baseline datum: the
- * Vega-Lite zero-offset stack otherwise starts bars at zero, producing huge
- * offscreen coordinates and invisible marks after fitting.
+ * Style one bar chart: rounded ends, a gradient for a single series, and an
+ * explicit baseline datum whenever the quantitative domain excludes zero (the
+ * zero-offset stack would otherwise start bars at zero and push them off-canvas).
  */
-export function decorateSpec(spec: Record<string, unknown>): Record<string, unknown> {
-  const encoding = isPlainObject(spec.encoding) ? spec.encoding : {}
-  if (markType(spec.mark) !== 'bar') return spec
-  const nextEncoding: Record<string, unknown> = { ...encoding }
+function styleBar(spec: Record<string, unknown>, theme: ChartTheme): Record<string, unknown> {
+  const encoding: Record<string, unknown> = { ...channelMap(spec) }
   let changed = false
-  let quantitative: string | undefined
-  let categorical: string | undefined
   for (const channel of ['x', 'y'] as const) {
-    const def = encoding[channel] as { type?: unknown; field?: unknown; scale?: { domain?: unknown } } | undefined
-    if (def === null || typeof def !== 'object') continue
-    if (def.type === 'quantitative') {
-      quantitative = typeof def.field === 'string' ? def.field : undefined
-      const domain = def.scale?.domain
-      const endChannel = channel === 'x' ? 'x2' : 'y2'
-      if (Array.isArray(domain) && domain.length >= 2 && domain.every(value => typeof value === 'number') && !(endChannel in nextEncoding)) {
-        const min = domain[0] as number
-        const max = domain[domain.length - 1] as number
-        const baseline = min > 0 ? min : max < 0 ? max : 0
-        if (baseline !== 0) {
-          nextEncoding[endChannel] = { datum: baseline }
-          changed = true
-        }
+    if (!isQuant(encoding, channel)) continue
+    const def = encoding[channel]
+    if (!isPlainObject(def)) continue
+    const scale = isPlainObject(def.scale) ? def.scale : undefined
+    const domain = scale?.domain
+    const baselineChannel = channel === 'x' ? 'x2' : 'y2'
+    if (Array.isArray(domain) && domain.length >= 2 && domain.every(v => typeof v === 'number') && !(baselineChannel in encoding)) {
+      const min = domain[0] as number
+      const max = domain[domain.length - 1] as number
+      const baseline = min > 0 ? min : max < 0 ? max : 0
+      if (baseline !== 0) {
+        encoding[baselineChannel] = { datum: baseline }
+        changed = true
       }
-    } else if (def.type === 'nominal' || def.type === 'ordinal') {
-      categorical = typeof def.field === 'string' ? def.field : undefined
     }
   }
-  if (quantitative !== undefined && categorical !== undefined && !('color' in nextEncoding)) {
-    nextEncoding.color = { field: quantitative, type: 'quantitative', scale: { scheme: 'turbo' }, legend: null }
-    changed = true
+  const singleSeries = !('color' in encoding) && !('column' in encoding) && !('row' in encoding)
+  // Rounding is applied to the compiled Vega rect instead: setting cornerRadius
+  // here makes Vega-Lite wrap every bar in a group whose radius never renders.
+  const markExtra: Record<string, unknown> = {}
+  if (singleSeries) markExtra.fill = gradientFill(theme.primaryGradient)
+  else markExtra.opacity = 0.92
+  return { ...spec, mark: withMark(spec.mark, markExtra), encoding: changed ? encoding : spec.encoding }
+}
+
+/** Style one line/area chart: smooth interpolation, a light area wash under lines. */
+function styleLine(spec: Record<string, unknown>, theme: ChartTheme): Record<string, unknown> {
+  const { type } = markOf(spec.mark)
+  const encoding: Record<string, unknown> = { ...channelMap(spec) }
+  if (type === 'area') {
+    return {
+      ...spec,
+      mark: withMark(spec.mark, { interpolate: 'monotone', opacity: 0.2, line: true, strokeWidth: 2, color: theme.palette[0] }),
+    }
   }
-  return changed ? { ...spec, encoding: nextEncoding } : spec
+  const layered = Array.isArray(spec.layer)
+  const markExtra: Record<string, unknown> = { interpolate: 'monotone', strokeWidth: 2.5 }
+  if (!('color' in encoding)) markExtra.color = theme.palette[0]
+  if (!('point' in encoding) && !layered) {
+    markExtra.point = { filled: true, size: 34, strokeWidth: 2, stroke: theme.surface }
+  }
+  const lines = { ...spec, mark: withMark(spec.mark, markExtra), encoding }
+  const singleSeries = !('color' in encoding) && !('column' in encoding) && !('row' in encoding)
+  // A soft wash under a single line is the strongest cue in the reference set.
+  if (!layered && singleSeries && isQuant(encoding, 'y')) {
+    const area = {
+      mark: { type: 'area', interpolate: 'monotone', opacity: 0.16, line: false, clip: true, color: theme.palette[0] },
+      encoding,
+    }
+    const { data, title, transform, ...rest } = spec
+    void rest
+    return { ...(data === undefined ? {} : { data }), ...(title === undefined ? {} : { title }), ...(transform === undefined ? {} : { transform }), layer: [area, lines] }
+  }
+  return lines
+}
+
+/** Style scatter and bubble marks: soft translucency, no outlines. */
+function stylePoint(spec: Record<string, unknown>, theme: ChartTheme): Record<string, unknown> {
+  const encoding = channelMap(spec)
+  const markExtra: Record<string, unknown> = { opacity: 0.72, filled: true, strokeWidth: 0 }
+  if (!('color' in encoding)) markExtra.color = theme.palette[0]
+  if (!('size' in encoding)) markExtra.size = 110
+  return { ...spec, mark: withMark(spec.mark, markExtra) }
+}
+
+/** Style a pie or donut: a thick ring with rounded, slightly separated segments. */
+function styleArc(spec: Record<string, unknown>): Record<string, unknown> {
+  const mark = markOf(spec.mark)
+  const extra: Record<string, unknown> = { padAngle: 0.012, cornerRadius: 4 }
+  if (mark.object.innerRadius === undefined && mark.object.radius === undefined) extra.innerRadius = 62
+  return { ...spec, mark: withMark(spec.mark, extra) }
+}
+
+/** Style candle bodies and wicks: tight rounding, a hairline wick. */
+function styleRect(spec: Record<string, unknown>, theme: ChartTheme): Record<string, unknown> {
+  const encoding = channelMap(spec)
+  if (!('y2' in encoding) && !('x2' in encoding)) return spec
+  return {
+    ...spec,
+    mark: withMark(spec.mark, { cornerRadius: 2, stroke: theme.background, strokeWidth: 0 }),
+  }
+}
+
+/** Style a wick rule for candle charts. */
+function styleRule(spec: Record<string, unknown>): Record<string, unknown> {
+  return { ...spec, mark: withMark(spec.mark, { strokeWidth: 1.5 }) }
+}
+
+/** Apply the style pass to one spec, recursing into layered and faceted specs. */
+function styleOne(spec: Record<string, unknown>, theme: ChartTheme): Record<string, unknown> {
+  if (Array.isArray(spec.layer)) {
+    return { ...spec, layer: spec.layer.map(inner => isPlainObject(inner) ? styleOne(inner, theme) : inner) }
+  }
+  if (isPlainObject(spec.spec)) {
+    return { ...spec, spec: styleOne(spec.spec, theme) }
+  }
+  const { type } = markOf(spec.mark)
+  switch (type) {
+    case 'bar': return styleBar(spec, theme)
+    case 'line': return styleLine(spec, theme)
+    case 'area': return styleLine(spec, theme)
+    case 'point':
+    case 'circle':
+    case 'square': return stylePoint(spec, theme)
+    case 'arc': return styleArc(spec)
+    case 'rect': return styleRect(spec, theme)
+    case 'rule': return styleRule(spec)
+    default: return spec
+  }
+}
+
+/**
+ * Decorates a model-authored spec without mutating it: shapes, gradients, and
+ * per-mark polish are applied here so the model only supplies data and
+ * encodings. A theme is required for surface-aware colours.
+ */
+export function decorateSpec(spec: Record<string, unknown>, theme: ChartTheme = readChartTheme()): Record<string, unknown> {
+  return styleOne(spec, theme)
+}
+
+/** Orientation and series shape of one bar chart, derived from its encoding. */
+export interface ChartIntent {
+  readonly kind: 'bar' | 'other'
+  readonly horizontal: boolean
+  readonly singleSeries: boolean
+  readonly stacked: boolean
+}
+
+/** Inspect a Vega-Lite spec to decide what the compiled Vega marks should look like. */
+export function chartIntent(spec: Record<string, unknown>): ChartIntent {
+  const { type } = markOf(spec.mark)
+  const encoding = channelMap(spec)
+  const horizontal = isDiscrete(encoding, 'y') && isQuant(encoding, 'x')
+  const singleSeries = !('color' in encoding) && !('column' in encoding) && !('row' in encoding)
+  const stacked = Array.isArray(spec.layer)
+    ? spec.layer.some(inner => isPlainObject(inner) && chartIntent(inner).stacked)
+    : isPlainObject(encoding.y) && encoding.y.stack !== null && encoding.y.stack !== undefined
+  return { kind: type === 'bar' ? 'bar' : 'other', horizontal, singleSeries, stacked }
+}
+
+/** Every mark of a compiled Vega spec, depth first. */
+function vegaMarks(marks: unknown[]): Record<string, unknown>[] {
+  const found: Record<string, unknown>[] = []
+  for (const mark of marks) {
+    if (!isPlainObject(mark)) continue
+    found.push(mark)
+    if (Array.isArray(mark.marks)) found.push(...vegaMarks(mark.marks))
+  }
+  return found
+}
+
+/** Set a literal encode value only when the author left it unset. */
+function defaultEncode(mark: Record<string, unknown>, channel: string, value: unknown): void {
+  const encode = isPlainObject(mark.encode) ? mark.encode : {}
+  const update = isPlainObject(encode.update) ? encode.update as Record<string, unknown> : {}
+  if (channel in update) return
+  update[channel] = { value }
+  encode.update = update
+  mark.encode = encode
+}
+
+/**
+ * Polish an already compiled Vega spec: rounding is written straight onto the
+ * rect marks (Vega-Lite's own cornerRadius property wraps bars in a group where
+ * the radius never paints), axis titles are hidden unless the author set one,
+ * and gradient paints are flipped so the bright stop sits at the top.
+ */
+export function polishVegaSpec(vega: Record<string, unknown>, intent: ChartIntent, theme: ChartTheme): void {
+  if (Array.isArray(vega.marks)) {
+    for (const mark of vegaMarks(vega.marks)) {
+      if (mark.type === 'rect' && intent.kind === 'bar' && intent.singleSeries) {
+        if (intent.horizontal) {
+          // Rounded ends on a horizontal bar read as a pill.
+          defaultEncode(mark, 'cornerRadiusTopRight', 8)
+          defaultEncode(mark, 'cornerRadiusBottomRight', 8)
+        } else {
+          defaultEncode(mark, 'cornerRadiusTopLeft', 6)
+          defaultEncode(mark, 'cornerRadiusTopRight', 6)
+        }
+      }
+      if (mark.type === 'line' || mark.type === 'area') {
+        defaultEncode(mark, 'stroke', theme.palette[0])
+      }
+      if (mark.type === 'symbol') {
+        defaultEncode(mark, 'fill', theme.palette[0])
+        defaultEncode(mark, 'stroke', theme.surface)
+      }
+      if (mark.type === 'group') {
+        // Vega paints a grey frame around every group; an explicit transparent
+        // stroke is required because a removed property falls back to #ddd.
+        const encode = isPlainObject(mark.encode) ? mark.encode : {}
+        const update = isPlainObject(encode.update) ? encode.update as Record<string, unknown> : {}
+        update.stroke = { value: 'transparent' }
+        update.strokeWidth = { value: 0 }
+        encode.update = update
+        mark.encode = encode
+      }
+    }
+  }
+  if (Array.isArray(vega.axes)) {
+    for (const axis of vega.axes) {
+      if (!isPlainObject(axis)) continue
+      // Vega-Lite titles axes after their field name, which reads as noise,
+      // and draws a domain line plus ticks the design does not use.
+      axis.title = null
+      axis.domain = false
+      axis.ticks = false
+    }
+  }
+  if (Array.isArray(vega.scales)) {
+    const y = vega.scales.find(scale => isPlainObject(scale) && scale.name === 'y')
+    if (isPlainObject(y) && intent.kind === 'bar' && !intent.singleSeries && y.zero === undefined) y.zero = true
+  }
 }
 
 /** Renders one Vega-Lite spec from the surface node; embeds once measurable. */
@@ -84,6 +306,13 @@ export class GenuiVegaChartElement extends A2uiLitElement {
   private get resolvedHeight(): number {
     const raw = this.controller?.props?.height
     return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_HEIGHT
+  }
+
+  /** Usable pixel width of the chart container, with a sane floor. */
+  private measuredWidth(container: HTMLElement): number {
+    const width = container.getBoundingClientRect().width
+    // Reserve room for axis labels and padding so content is never clipped.
+    return width > 40 ? Math.max(240, Math.floor(width) - 14) : 560
   }
 
   private get container(): HTMLElement | null {
@@ -161,27 +390,45 @@ export class GenuiVegaChartElement extends A2uiLitElement {
     this.view?.finalize()
     this.view = undefined
     container.replaceChildren()
-    const css = getComputedStyle(document.documentElement)
-    const token = (name: string, fallback: string): string => css.getPropertyValue(name).trim() || fallback
-    const label = token('--dsw-alias-label-secondary', '#5f6368')
-    const title = token('--dsw-alias-label-primary', '#202124')
-    const grid = token('--dsw-alias-border-l2', '#e0e0e0')
-    const decorated = decorateSpec(spec)
+    const theme = readChartTheme()
+    const decorated = decorateSpec(spec, theme)
+    // Compile to Vega first so mark-level polish (bar rounding, series colour)
+    // can be written where it actually paints; fall back to the Vega-Lite spec
+    // when the model's spec does not compile.
+    // An explicit width keeps Vega-Lite from emitting a step-based width
+    // signal (category count × 20px), which would pin the plot to a sliver.
+    const width = this.measuredWidth(container)
+    let base: Record<string, unknown>
+    try {
+      const compiled = compile({ ...decorated, width } as never).spec as unknown as Record<string, unknown>
+      polishVegaSpec(compiled, chartIntent(decorated), theme)
+      base = compiled
+    } catch {
+      base = { ...decorated, width }
+    }
+    const authorConfig = isPlainObject(base.config) ? base.config : {}
     const resolved = {
-      ...decorated,
-      width: decorated.width ?? 'container',
+      ...base,
+      // A compiled Vega spec carries its own white background and a fixed
+      // width; the card needs a transparent canvas that tracks the container.
+      background: 'transparent',
       height: this.resolvedHeight,
-      autosize: decorated.autosize ?? { type: 'fit', contains: 'padding' },
+      autosize: { type: 'fit', contains: 'padding' },
       config: {
-        background: 'transparent',
-        range: { category: CATEGORY_PALETTE },
-        axis: { labelColor: label, titleColor: title, gridColor: grid, domainColor: grid, labelFontSize: 11, titleFontSize: 12 },
-        legend: { labelColor: label, titleColor: title },
-        ...(decorated.config !== null && typeof decorated.config === 'object' ? decorated.config as object : {}),
+        ...chartConfig(theme),
+        ...authorConfig,
+        axis: {
+          ...(chartConfig(theme).axis as Record<string, unknown>),
+          ...(isPlainObject(authorConfig.axis) ? authorConfig.axis : {}),
+        },
+        legend: {
+          ...(chartConfig(theme).legend as Record<string, unknown>),
+          ...(isPlainObject(authorConfig.legend) ? authorConfig.legend : {}),
+        },
       },
     }
     try {
-      const result = await vegaEmbed(container, resolved as Parameters<typeof vegaEmbed>[1], { actions: false, renderer: 'svg' })
+      const result = await vegaEmbed(container, resolved as unknown as Parameters<typeof vegaEmbed>[1], { actions: false, renderer: 'svg' })
       if (generation !== this.renderToken || !this.isConnected) { result.view.finalize(); return }
       this.view = { finalize: () => { result.view.finalize() } }
     } catch (error) {

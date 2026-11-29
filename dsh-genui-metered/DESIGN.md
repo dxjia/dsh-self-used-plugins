@@ -555,4 +555,16 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 
 为使 Express 可导出，`genui_render` 现在把 `args.express` 同时写入 plugin record 的 meta 和 tool result 的 presentationMeta；`GenuiMeta.express` 为可选字段，历史记录缺失时菜单项置灰并提示。
 
-**消除导出闪烁（2026-11-30）**：此前为做留白而临时修改真实节点的 padding/背景，会让会话中的卡片真实重排，用户看到明显闪烁。现改为**完全不触碰实时 DOM**：`toPng` 只传 `pixelRatio` 与解析出的背景色。留白由 A2UI Card 自身的 `padding/margin: var(--a2ui-spacing-m, 16px)` 提供，无需额外内边距；回归测试断言捕获期间与之后的 `style.cssText` 始终为空。
+### 追加：图表渲染风格系统（2026-11-30）
+
+参考 `chart-styles-reference` 的 9 类图表（深浅各一套），把渲染风格收敛为一套设计系统。
+
+**主题层** `src/client/chart/theme.ts`：从宿主 CSS 变量取表面色，按亮度判定明暗（不依赖专用标志位），产出 `ChartTheme`（文字/网格/调色板/主系列渐变/涨跌色/tooltip 配色）与 `chartConfig`（无 domain 线、无刻度、极淡网格、方形 legend、`style.cell.stroke: transparent` 去掉绘图区边框）。
+
+**按 mark 分派的美化**（`decorateSpec`）：bar 单系列渐变填充、多系列调色板；line 平滑 + 单系列自动叠 area 淡色底（clip 到绘图区）；point/circle 半透明、主题色；arc 环形（innerRadius 62、padAngle、cornerRadius 4）；rect/rule 为 K 线留出圆角与细影线。
+
+**编译期修正**（关键）：Vega-Lite 6 把 bar 编译成外层 group，`cornerRadius` 落在 group 上永不渲染——所以圆角必须写在**编译后的 Vega rect** 上（`polishVegaSpec`）。另外两个必须处理的坑：
+1. Vega-Lite 对离散轴会生成 `x_step: 20` 的 width signal，把绘图区压成“类别数×20”的窄条；解法是在**编译前**给 spec 设像素 width，signal 便不再生成。
+2. Vega 的绘图区边框来自 `config.style.cell.stroke`（默认 #ddd），只删 mark 上的 stroke 无效。
+
+**验证方式**：用 headless Chromium 渲染代表性 spec 并截图（深/浅各一张），逐轮对照参考图修正——期间依次修掉白底、宽度塌缩、group 边框、轴标题、面积溢出。
