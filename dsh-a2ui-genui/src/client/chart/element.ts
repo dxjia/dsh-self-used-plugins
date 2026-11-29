@@ -52,7 +52,8 @@ export class GenuiVegaChartElement extends A2uiLitElement {
   private resizeObserver: ResizeObserver | undefined
   private containerWidth = 0
   private hasValidDimensions = false
-  private embedding = false
+  /** Render generation; a stale async embed finalizes itself instead of writing. */
+  private renderToken = 0
 
   private get resolvedSpec(): Record<string, unknown> | null {
     const raw = this.controller?.props?.spec
@@ -131,13 +132,13 @@ export class GenuiVegaChartElement extends A2uiLitElement {
   }
 
   private async renderChart(): Promise<void> {
-    if (this.embedding) return
     const spec = this.resolvedSpec
     const container = this.container
     if (spec === null || container === null) return
-    this.embedding = true
+    const generation = ++this.renderToken
     this.hasValidDimensions = true
     this.view?.finalize()
+    this.view = undefined
     container.replaceChildren()
     const css = getComputedStyle(document.documentElement)
     const token = (name: string, fallback: string): string => css.getPropertyValue(name).trim() || fallback
@@ -160,15 +161,15 @@ export class GenuiVegaChartElement extends A2uiLitElement {
     }
     try {
       const result = await vegaEmbed(container, resolved as Parameters<typeof vegaEmbed>[1], { actions: false, renderer: 'svg' })
+      if (generation !== this.renderToken || !this.isConnected) { result.view.finalize(); return }
       this.view = { finalize: () => { result.view.finalize() } }
     } catch (error) {
+      if (generation !== this.renderToken) return
       container.replaceChildren()
       const fallback = document.createElement('div')
       fallback.className = 'chart-fallback'
       fallback.textContent = 'chart render failed: ' + String(error)
       container.append(fallback)
-    } finally {
-      this.embedding = false
     }
   }
 }
