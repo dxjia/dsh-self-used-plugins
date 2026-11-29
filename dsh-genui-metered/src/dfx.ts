@@ -51,6 +51,7 @@ export interface DfxSummary {
   readonly estimated: {
     readonly residentPerStep: number
     readonly skillBody: number
+    readonly skillCarrySteps: number
     readonly dslOutput: number
     readonly resultRender: number
     readonly renderCarrySteps: number
@@ -182,6 +183,7 @@ export class DfxRecorder {
       estimated: {
         residentPerStep: this.resident,
         skillBody: this.skillBody,
+        skillCarrySteps: fold.stepsAfterSkillLoad,
         dslOutput: fold.dslOutput,
         resultRender: this.resultRender,
         renderCarrySteps,

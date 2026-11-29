@@ -129,7 +129,7 @@ export function DfxPanel(props: Props) {
           <div className="dsh-genui-metered-dfx__section">{t('dfxBreakdownTitle')}</div>
           <div className="dsh-genui-metered-dfx__rows">
             <div><span>{t('dfxResident')}</span><span>{summary.estimated.residentPerStep} tok/step × {summary.steps}</span></div>
-            <div><span>{t('dfxSkillBody')}</span><span>{summary.estimated.skillBody} tok × {summary.skillLoads}</span></div>
+            <div><span>{t('dfxSkillBody')}</span><span>{summary.estimated.skillBody} tok × {summary.estimated.skillCarrySteps} 步</span></div>
             <div><span>{t('dfxDsl')}</span><span>{summary.estimated.dslOutput} tok</span></div>
             <div><span>{t('dfxResultRender')}</span><span>{summary.estimated.resultRender} tok × {summary.estimated.renderCarrySteps} 步</span></div>
             <div><span>{t('dfxActionMessages')}</span><span>{summary.estimated.actionMessages} tok</span></div>

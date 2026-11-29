@@ -86,7 +86,7 @@ const usageSchema = z.object({
   stepsWithUsage: z.number(), stepsMissingUsage: z.number(),
 })
 const estimatedSchema = z.object({
-  residentPerStep: z.number(), skillBody: z.number(), dslOutput: z.number(),
+  residentPerStep: z.number(), skillBody: z.number(), skillCarrySteps: z.number(), dslOutput: z.number(),
   resultRender: z.number(), renderCarrySteps: z.number(), actionMessages: z.number(), extraInput: z.number(), extraOutput: z.number(),
 })
 const dfxSummarySchema = z.object({
