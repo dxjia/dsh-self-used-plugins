@@ -1,0 +1,34 @@
+dsh-a2ui-genui/tests/chart-element.spec.tsx
+  s_1133d5081b0b1b::t_d2a50d990b5c45 12-47
+dsh-a2ui-genui/DESIGN.md
+  s_1133d5081b0b1b::t_c3af41ad8d0e05 554-556
+dsh-a2ui-genui/src/client/chart/element.ts
+  s_1133d5081b0b1b::t_dc0b5b5602f6f5 22-27,30-52,55-59
+  s_1133d5081b0b1b::t_992f899d94ecbe 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.10",
+  "base_commit_sha": "b83bbc39350fd1719ca4ba15989e967fd039b1e0",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "qwen4-max"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4-pro":{"traces":["t_0aaaa3f853c747","t_116aa23cd70327","t_3484aaef8f7d05","t_7373c657ac1bc4","t_8344c962db069e","t_99637e2669d46f","t_9f28d1e256275d","t_a9c2b1c58edbe8","t_b21e63aa62474f","t_b885916996a614","t_d6973a637d64bb","t_ebaef6fc40ca02","t_f63bc55095cb5d"]},"kimi-k3.1-pro":{"additions":275,"deletions":85,"traces":["t_c3af41ad8d0e05","t_dc0b5b5602f6f5","t_992f899d94ecbe","t_d2a50d990b5c45","t_06df65667ece2b","t_17298c639e5e85","t_403424fca85489","t_7afe46b81178db","t_80626529c4794a","t_985545f2ae4d47","t_9e2320547be8a0","t_b706f5733f92ea","t_d0ffef5a8dc12b","t_db7e617216cc73","t_e456ff3c34ced6","t_ed18fc30a78831","t_eef34b7533957f","t_f016d0c6486fd4"]},"zhipu/glm-5.4":{"traces":["t_03e1c8840f6552","t_26e9836c158922","t_2787d56e66deca","t_57f8d12617a16b","t_6c09b853c2c9bf","t_710e2141f5dd85","t_7111485d6a361a","t_7820ce3a9a47ff","t_9c0fe3e880cf52","t_c0236a89dce194","t_c506e74d751d57","t_c54fc21c65a876","t_dd88940f2262e7"]}},
+        "stats_total_additions": 275,
+        "stats_total_deletions": 85
+      }
+    }
+  }
+}
