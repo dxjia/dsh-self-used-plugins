@@ -41,6 +41,16 @@ const CSS = `
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary);
 }
+.dsh-a2ui-genui-card__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dsh-a2ui-genui-card__zoom { display: inline-grid; width: 24px; height: 24px; place-items: center; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.dsh-a2ui-genui-card__zoom:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-selected); }
+.dsh-a2ui-genui-zoom { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--dsw-alias-bg-mask-2); }
+.dsh-a2ui-genui-zoom__panel { display: flex; flex-direction: column; width: min(92vw, 1100px); max-height: 86vh; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 18px 50px rgb(0 0 0 / 35%); overflow: hidden; }
+.dsh-a2ui-genui-zoom__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
+.dsh-a2ui-genui-zoom__title { font-size: 14px; font-weight: 600; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-a2ui-genui-zoom__close { display: inline-grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.dsh-a2ui-genui-zoom__close:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
+.dsh-a2ui-genui-zoom__body { overflow: auto; padding: 14px; }
 .dsh-a2ui-genui-dfx { display: flex; flex-direction: column; gap: 10px; }
 .dsh-a2ui-genui-dfx__picker { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dsh-a2ui-genui-dfx__search { flex: 1 1 180px; max-width: 280px; padding: 4px 8px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 12px; }

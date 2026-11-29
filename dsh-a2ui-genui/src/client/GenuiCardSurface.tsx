@@ -1,5 +1,6 @@
-/** Shared card chrome: title, lazy A2UI surface, diagnostic boundary, tall-card collapse. */
+/** Shared card chrome: title, zoom affordance, lazy surface, collapse, floating enlarge. */
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { GenuiActionPayload } from '../remote.ts'
 import type { GenuiMeta } from './meta.ts'
 import type { zh } from './locales.ts'
@@ -37,12 +38,31 @@ export interface GenuiCardSurfaceProps {
   readonly consumedSignal?: number
 }
 
-/** Render one card; tall content collapses to a preview with an expand toggle. */
+/** Maximize glyph shown at the card's top-right corner. */
+function MaximizeIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 3h4v1.6H4.6V7H3V3zm6 0h4v4h-1.6V4.6H9V3zM3 13v-4h1.6v2.4H7V13H3zm8.4-1.6V9H13v4H9v-1.6h2.4z" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Close glyph for the floating view. */
+function CloseIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** Render one card; the zoom affordance opens an enlarged floating view. */
 export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }: GenuiCardSurfaceProps) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [consumed, setConsumed] = useState(false)
+  const [zoomed, setZoomed] = useState(false)
   useEffect(() => {
     const element = contentRef.current
     if (element === null || typeof ResizeObserver === 'undefined') return
@@ -57,16 +77,30 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
     if (consumedSignal > 0) {
       setConsumed(true)
       setExpanded(false)
+      setZoomed(false)
       scrollChatToBottom()
     }
   }, [consumedSignal])
+  useEffect(() => {
+    if (!zoomed) return
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setZoomed(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('keydown', onKey) }
+  }, [zoomed])
   const tall = contentHeight > TALL_THRESHOLD_PX
-  const compact = consumed && !expanded
+  const compact = consumed && !expanded && !zoomed
   const clamped = tall && !expanded && !compact
   return (
     <div className="dsh-a2ui-genui-card">
-      {meta.title !== null && <div className="dsh-a2ui-genui-card__title">{meta.title}</div>}
-      {!compact && <div className="dsh-a2ui-genui-card__surface" style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
+      <div className="dsh-a2ui-genui-card__header">
+        {meta.title !== null && <div className="dsh-a2ui-genui-card__title">{meta.title}</div>}
+        <button type="button" className="dsh-a2ui-genui-card__zoom" aria-label={t('zoomIn')} title={t('zoomIn')} onClick={() => { setZoomed(true) }}>
+          <MaximizeIcon />
+        </button>
+      </div>
+      {!compact && !zoomed && <div className="dsh-a2ui-genui-card__surface" style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
         <div ref={contentRef}>
           <SurfaceBoundary fallback={<div className="dsh-a2ui-genui-row">{t('malformed')}</div>}>
             <Suspense fallback={<div className="dsh-a2ui-genui-row">{t('rendering')}</div>}>
@@ -77,7 +111,27 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
         {clamped && <div className="dsh-a2ui-genui-card__fade" />}
       </div>}
       {compact && <div className="dsh-a2ui-genui-row">{t('cardConsumed')}</div>}
-      {(tall || consumed) && (
+      {zoomed && createPortal(
+        <div className="dsh-a2ui-genui-zoom" onClick={() => { setZoomed(false) }}>
+          <div className="dsh-a2ui-genui-zoom__panel" onClick={event => { event.stopPropagation() }} role="dialog" aria-modal="true">
+            <div className="dsh-a2ui-genui-zoom__head">
+              <span className="dsh-a2ui-genui-zoom__title">{meta.title ?? ''}</span>
+              <button type="button" className="dsh-a2ui-genui-zoom__close" aria-label={t('zoomClose')} onClick={() => { setZoomed(false) }}>
+                <CloseIcon />
+              </button>
+            </div>
+            <div className="dsh-a2ui-genui-zoom__body">
+              <SurfaceBoundary fallback={<div className="dsh-a2ui-genui-row">{t('malformed')}</div>}>
+                <Suspense fallback={<div className="dsh-a2ui-genui-row">{t('rendering')}</div>}>
+                  <LazySurfaceHost meta={meta} onAction={onAction} />
+                </Suspense>
+              </SurfaceBoundary>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+      {(tall || consumed) && !zoomed && (
         <button
           type="button"
           className="dsh-a2ui-genui-card__toggle"

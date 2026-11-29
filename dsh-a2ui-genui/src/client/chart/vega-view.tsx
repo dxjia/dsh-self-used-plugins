@@ -8,6 +8,48 @@ export interface VegaViewProps {
   readonly height?: number | undefined
 }
 
+/** Distinct categorical palette for multi-series charts. */
+const CATEGORY_PALETTE = ['#5b8ff9', '#61ddaa', '#65789b', '#f6bd16', '#7262fd', '#78d3f8', '#9661bc', '#f6903d', '#008685', '#f08bb4']
+
+/** Read the mark type from a string or mark object. */
+function markType(mark: unknown): string | undefined {
+  if (typeof mark === 'string') return mark
+  if (mark !== null && typeof mark === 'object') {
+    const type = (mark as { type?: unknown }).type
+    return typeof type === 'string' ? type : undefined
+  }
+  return undefined
+}
+
+/**
+ * Decorates the model-authored spec without mutating it: a single-series bar
+ * chart without an explicit color channel gets a quantitative gradient so the
+ * bars are not monotonous; multi-series charts keep a distinct palette.
+ */
+function decorateSpec(spec: Record<string, unknown>): Record<string, unknown> {
+  const encoding = (spec.encoding as Record<string, unknown> | undefined) ?? {}
+  if (markType(spec.mark) === 'bar' && !('color' in encoding)) {
+    let quantitative: string | undefined
+    let categorical: string | undefined
+    for (const channel of ['x', 'y'] as const) {
+      const def = encoding[channel] as { type?: unknown; field?: unknown } | undefined
+      if (def === undefined) continue
+      if (def.type === 'quantitative') quantitative = typeof def.field === 'string' ? def.field : undefined
+      else if (def.type === 'nominal' || def.type === 'ordinal') categorical = typeof def.field === 'string' ? def.field : undefined
+    }
+    if (quantitative !== undefined && categorical !== undefined) {
+      return {
+        ...spec,
+        encoding: {
+          ...encoding,
+          color: { field: quantitative, type: 'quantitative', scale: { scheme: 'turbo' }, legend: null },
+        },
+      }
+    }
+  }
+  return spec
+}
+
 /** Embed one spec; re-embed on spec change; finalize on unmount. */
 export function VegaView({ spec, height }: VegaViewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -21,16 +63,18 @@ export function VegaView({ spec, height }: VegaViewProps) {
     const label = token('--dsw-alias-label-secondary', '#5f6368')
     const title = token('--dsw-alias-label-primary', '#202124')
     const grid = token('--dsw-alias-border-l2', '#e0e0e0')
+    const decorated = decorateSpec(spec)
     const resolved = {
-      ...spec,
-      width: (spec as { width?: unknown }).width ?? 'container',
-      height: typeof height === 'number' ? height : (spec as { height?: unknown }).height ?? 290,
-      autosize: (spec as { autosize?: unknown }).autosize ?? { type: 'fit', contains: 'padding' },
+      ...decorated,
+      width: (decorated as { width?: unknown }).width ?? 'container',
+      height: typeof height === 'number' ? height : (decorated as { height?: unknown }).height ?? 290,
+      autosize: (decorated as { autosize?: unknown }).autosize ?? { type: 'fit', contains: 'padding' },
       config: {
         background: 'transparent',
+        range: { category: CATEGORY_PALETTE },
         axis: { labelColor: label, titleColor: title, gridColor: grid, domainColor: grid, labelFontSize: 11, titleFontSize: 12 },
         legend: { labelColor: label, titleColor: title },
-        ...(spec as { config?: object }).config,
+        ...(decorated as { config?: object }).config,
       },
     }
     void vegaEmbed(container, resolved as Parameters<typeof vegaEmbed>[1], { actions: false, renderer: 'svg' })
