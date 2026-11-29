@@ -79,6 +79,16 @@ describe('DfxRecorder', () => {
     // skill-load step {1:1} + render steps {1:2,1:3} = 3; retry step already counted
     expect(summary.extraSteps).toBe(3)
   })
+  it('reports zero extra input for a session that never used genui', async () => {
+    const recorder = new DfxRecorder(await tempDir(), await tempDir())
+    recorder.ingest('plain', event('assistant/message', { turn: 1, step: 1, usage }, 1))
+    recorder.ingest('plain', event('assistant/message', { turn: 1, step: 2, usage }, 2))
+    const summary = await recorder.summarize('plain')
+    expect(summary.estimated.extraInput).toBe(0)
+    expect(summary.estimated.extraOutput).toBe(0)
+    expect(summary.extraSteps).toBe(0)
+  })
+
   it('marks steps without adapter usage as missing', async () => {
     const recorder = new DfxRecorder(await tempDir())
     recorder.ingest('s2', event('assistant/message', { turn: 1, step: 1 }, 1))

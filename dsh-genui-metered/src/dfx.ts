@@ -157,11 +157,15 @@ export class DfxRecorder {
     if (!this.folds.has(sessionId)) await this.replay(sessionId)
     const fold = this.fold(sessionId)
     const renderCarrySteps = fold.renderStepSeq.reduce((sum, seq) => sum + Math.max(0, fold.steps - seq), 0)
-    const extraInput = this.resident * fold.steps
-      + this.skillBody * fold.stepsAfterSkillLoad
-      + this.resultRender * renderCarrySteps
-      + fold.actionMessageTokens
-      + fold.validationFailures * estimateText('Component is not defined in the catalog. Please correct the syntax error in your Express DSL.')
+    const usedGenui = fold.renders > 0 || fold.skillLoads > 0 || fold.validationFailures > 0
+      || fold.actionFollowups > 0 || fold.actionSteers > 0 || fold.silentActions > 0
+    const extraInput = usedGenui
+      ? this.resident * fold.steps
+        + this.skillBody * fold.stepsAfterSkillLoad
+        + this.resultRender * renderCarrySteps
+        + fold.actionMessageTokens
+        + fold.validationFailures * estimateText('Component is not defined in the catalog. Please correct the syntax error in your Express DSL.')
+      : 0
     return {
       sessionId,
       renders: fold.renders,
