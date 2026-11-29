@@ -1,5 +1,5 @@
 /** Token and round-trip DFX: event attribution, dual-track accounting, JSONL persistence. */
-import { execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { appendFile, mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -13,6 +13,9 @@ import { GUIDANCE_SECTION } from './guidance.ts'
 import { TOOL_DESCRIPTION } from './tool.ts'
 import { A2UI_SKILL_CONTENT, A2UI_SKILL_DESCRIPTION } from './skill-content.ts'
 import { GENUI_RECORD_TYPE } from './record.ts'
+
+/** Session event types the DFX recorder folds; every other line is skipped without parsing. */
+const FOLDED_EVENT_TYPES = new Set(['turn/start', 'tool/call', 'tool/result', 'assistant/message', GENUI_RECORD_TYPE])
 import { readGenuiMeta } from './client/meta.ts'
 
 /** One persisted DFX record; the JSONL stream is the offline replay source. */
@@ -348,7 +351,7 @@ export class DfxRecorder {
   }
 
   private async replay(sessionId: string): Promise<void> {
-    const events = this.readSessionEvents(sessionId)
+    const events = await this.readSessionEvents(sessionId)
     if (events !== undefined && events.length > 0) {
       const previous = this.persistEnabled
       this.persistEnabled = false
@@ -363,7 +366,7 @@ export class DfxRecorder {
   }
 
   /** Locate and read one session's raw event stream, or undefined when unavailable. */
-  private readSessionEvents(sessionId: string): { type: string; time: number; data?: unknown }[] | undefined {
+  private async readSessionEvents(sessionId: string): Promise<{ type: string; time: number; data?: unknown }[] | undefined> {
     const root = this.sessionsDir
     if (!existsSync(root)) return undefined
     let file = join(root, sessionId, 'session.v4.jsonl.zstd')
@@ -375,8 +378,15 @@ export class DfxRecorder {
       if (!existsSync(file)) return undefined
     }
     try {
-      const text = execFileSync('zstd', ['-d', '-c', file], { maxBuffer: 1 << 28 }).toString('utf8')
+      const text = await new Promise<string>((resolve, reject) => {
+        execFile('zstd', ['-d', '-c', file], { maxBuffer: 1 << 28 }, (error, stdout) => {
+          if (error) reject(error)
+          else resolve(stdout)
+        })
+      })
       const parsed = text.split('\n').filter(Boolean).map(line => {
+        const type = /^\{[^{]*?"type":"([^"]+)"/.exec(line)?.[1]
+        if (type === undefined || !FOLDED_EVENT_TYPES.has(type)) return undefined
         try { return JSON.parse(line) as { type?: string; seq?: number; time?: number; data?: unknown } } catch { return undefined }
       }).filter((e): e is { type: string; seq?: number; time?: number; data?: unknown } => e !== undefined && typeof e.type === 'string')
       parsed.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
