@@ -1,5 +1,6 @@
 /** Token and round-trip DFX: event attribution, dual-track accounting, JSONL persistence. */
-import { execFile } from 'node:child_process'
+import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { appendFile, mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -351,47 +352,56 @@ export class DfxRecorder {
   }
 
   private async replay(sessionId: string): Promise<void> {
-    const events = await this.readSessionEvents(sessionId)
-    if (events !== undefined && events.length > 0) {
-      const previous = this.persistEnabled
-      this.persistEnabled = false
-      try {
-        for (const event of events) this.ingest(sessionId, event)
-      } finally {
-        this.persistEnabled = previous
-      }
-      return
-    }
+    const file = this.locateSessionFile(sessionId)
+    if (file !== undefined && await this.replayFromStream(sessionId, file)) return
     await this.replayJsonl(sessionId)
   }
 
-  /** Locate and read one session's raw event stream, or undefined when unavailable. */
-  private async readSessionEvents(sessionId: string): Promise<{ type: string; time: number; data?: unknown }[] | undefined> {
+  /** Locate one session's raw event-stream file across work-directory slugs. */
+  private locateSessionFile(sessionId: string): string | undefined {
     const root = this.sessionsDir
     if (!existsSync(root)) return undefined
-    let file = join(root, sessionId, 'session.v4.jsonl.zstd')
-    if (!existsSync(file)) {
-      for (const slug of readdirSync(root)) {
-        const candidate = join(root, slug, sessionId, 'session.v4.jsonl.zstd')
-        if (existsSync(candidate)) { file = candidate; break }
-      }
-      if (!existsSync(file)) return undefined
+    const direct = join(root, sessionId, 'session.v4.jsonl.zstd')
+    if (existsSync(direct)) return direct
+    for (const slug of readdirSync(root)) {
+      const candidate = join(root, slug, sessionId, 'session.v4.jsonl.zstd')
+      if (existsSync(candidate)) return candidate
     }
+    return undefined
+  }
+
+  /**
+   * Stream-decompress the zstd event log and fold each relevant line on the fly,
+   * so memory stays at a single line rather than the whole decompressed text.
+   * The stream is append-ordered by seq, so no sort is needed.
+   * @returns true when the stream was replayed, false to fall back to the jsonl.
+   */
+  private async replayFromStream(sessionId: string, file: string): Promise<boolean> {
+    const previous = this.persistEnabled
+    this.persistEnabled = false
     try {
-      const text = await new Promise<string>((resolve, reject) => {
-        execFile('zstd', ['-d', '-c', file], { maxBuffer: 1 << 28 }, (error, stdout) => {
-          if (error) reject(error)
-          else resolve(stdout)
+      await new Promise<void>((resolve, reject) => {
+        const child = spawn('zstd', ['-d', '-c', file], { stdio: ['ignore', 'pipe', 'ignore'] })
+        const stdout = child.stdout
+        if (stdout === null) { reject(new Error('zstd stdout unavailable')); return }
+        const reader = createInterface({ input: stdout })
+        reader.on('line', line => {
+          const type = /^\{[^{]*?"type":"([^"]+)"/.exec(line)?.[1]
+          if (type === undefined || !FOLDED_EVENT_TYPES.has(type)) return
+          try {
+            const event = JSON.parse(line) as { type: string; time: number; data?: unknown }
+            this.ingest(sessionId, event)
+          } catch { /* skip a malformed line */ }
         })
+        child.on('error', reject)
+        child.on('close', code => { if (code === 0) resolve(); else reject(new Error('zstd exit code ' + String(code))) })
       })
-      const parsed = text.split('\n').filter(Boolean).map(line => {
-        const type = /^\{[^{]*?"type":"([^"]+)"/.exec(line)?.[1]
-        if (type === undefined || !FOLDED_EVENT_TYPES.has(type)) return undefined
-        try { return JSON.parse(line) as { type?: string; seq?: number; time?: number; data?: unknown } } catch { return undefined }
-      }).filter((e): e is { type: string; seq?: number; time?: number; data?: unknown } => e !== undefined && typeof e.type === 'string')
-      parsed.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
-      return parsed.map(e => ({ type: e.type, time: e.time ?? 0, data: e.data }))
-    } catch { return undefined }
+      return true
+    } catch {
+      return false
+    } finally {
+      this.persistEnabled = previous
+    }
   }
 
   /** Fall back to the persisted DFX JSONL when the raw session stream is gone. */
