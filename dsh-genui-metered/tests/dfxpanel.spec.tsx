@@ -24,9 +24,13 @@ describe('DfxPanel session labels', () => {
       root.render(<DfxPanel {...base} useSessions={useSessionsStub({ 's-known': { displayTitle: '航班对比卡片' } })} />)
     })
     await act(async () => {})
+    // the first session auto-selects and shows its durable title
     expect(container.innerHTML).toContain('航班对比卡片')
+    // focusing the search opens the dropdown, which lists both sessions
+    const input = container.querySelector('.dsh-genui-metered-dfx__search') as HTMLInputElement
+    await act(async () => { input.dispatchEvent(new FocusEvent('focusin', { bubbles: true })) })
+    await act(async () => {})
     expect(container.innerHTML).toContain('s-gone')
-    expect(container.innerHTML).toContain('dfxSessionId')
     await act(async () => { root.unmount() })
     container.remove()
   })

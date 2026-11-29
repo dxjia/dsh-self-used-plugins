@@ -1,5 +1,5 @@
-/** Settings panel: genui increment highlighted, breakdown explained, session picker searchable. */
-import { useEffect, useMemo, useState } from 'react'
+/** Settings panel: searchable session picker with a paged, scrollable dropdown. */
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { UseSessions } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { DfxSummary } from '../dfx.ts'
@@ -16,7 +16,7 @@ type Props = DfxInjected & {
   readonly useSessions: UseSessions
 }
 
-/** Session options rendered at once; the "more" button loads the next page. */
+/** Session options rendered at once; the "load more" entry appends the next page. */
 const PAGE_SIZE = 15
 
 interface MetricProps {
@@ -40,10 +40,12 @@ function Metric({ label, value, hint, emphasis }: MetricProps) {
 export function DfxPanel(props: Props) {
   const { t, listSessions, loadSummary, useSessions } = props
   const byId = useSessions(state => state.byId)
+  const listRef = useRef<HTMLDivElement>(null)
   const [sessions, setSessions] = useState<readonly string[]>([])
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string>('')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const [focused, setFocused] = useState(false)
   const [summary, setSummary] = useState<DfxSummary | undefined>(undefined)
   const [error, setError] = useState<string | undefined>(undefined)
   useEffect(() => {
@@ -66,13 +68,15 @@ export function DfxPanel(props: Props) {
       return title.toLowerCase().includes(needle) || id.toLowerCase().includes(needle)
     })
   }, [ordered, query, byId])
-  const searching = query.trim() !== ''
-  const options = useMemo(() => {
-    const capped = searching ? filtered : filtered.slice(0, visibleCount)
-    if (selected !== '' && !capped.includes(selected)) return [selected, ...capped]
-    return capped
-  }, [filtered, searching, visibleCount, selected])
-  const hasMore = !searching && visibleCount < filtered.length
+  const options = filtered.slice(0, visibleCount)
+  const hasMore = visibleCount < filtered.length
+  const loadMore = (): void => {
+    setVisibleCount(c => c + PAGE_SIZE)
+    requestAnimationFrame(() => {
+      const list = listRef.current
+      if (list !== null) list.scrollTop = list.scrollHeight
+    })
+  }
   useEffect(() => {
     if (selected === '') return
     let alive = true
@@ -96,28 +100,45 @@ export function DfxPanel(props: Props) {
     URL.revokeObjectURL(url)
   }
   const labelFor = (id: string): string => byId[id as SessionId]?.displayTitle ?? id
+  const pick = (id: string): void => { setSelected(id); setFocused(false) }
   return (
     <div className="dsh-genui-metered-dfx">
       <p className="dsh-genui-metered-note">{t('dfxDescription')}</p>
       <div className="dsh-genui-metered-dfx__picker">
         <input
           className="dsh-genui-metered-dfx__search"
-          type="search"
+          type="text"
           value={query}
           placeholder={t('dfxSearch')}
-          onChange={event => { setQuery(event.target.value) }}
+          onFocus={() => { setFocused(true) }}
+          onBlur={() => { setFocused(false) }}
+          onChange={event => { setQuery(event.target.value); setVisibleCount(PAGE_SIZE); setFocused(true) }}
         />
-        <select
-          className="dsh-genui-metered-dfx__select"
-          value={selected}
-          onChange={event => { setSelected(event.target.value) }}
-        >
-          {options.map(id => <option key={id} value={id}>{labelFor(id)}</option>)}
-        </select>
-        <span className="dsh-genui-metered-note">{t('dfxSessionCount', { shown: String(options.length), total: String(sessions.length) })}</span>
+        <span className="dsh-genui-metered-note">{t('dfxSessionCount', { shown: String(options.length), total: String(filtered.length) })}</span>
+        {focused && filtered.length > 0 && (
+          <div className="dsh-genui-metered-dfx__dropdown">
+            <div className="dsh-genui-metered-dfx__list" ref={listRef}>
+              {options.map(id => (
+                <button
+                  key={id}
+                  type="button"
+                  className={id === selected ? 'dsh-genui-metered-dfx__item dsh-genui-metered-dfx__item--active' : 'dsh-genui-metered-dfx__item'}
+                  onMouseDown={event => { event.preventDefault() }}
+                  onClick={() => { pick(id) }}
+                >
+                  {labelFor(id)}
+                </button>
+              ))}
+              {hasMore && (
+                <button type="button" className="dsh-genui-metered-dfx__more" onMouseDown={event => { event.preventDefault() }} onClick={loadMore}>
+                  {t('dfxMore')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-      {hasMore && <button type="button" className="dsh-genui-metered-dfx__more" onClick={() => { setVisibleCount(c => c + PAGE_SIZE) }}>{t('dfxMore')}</button>}
-      {selected !== '' && <p className="dsh-genui-metered-note">{t('dfxSessionId')}: {selected}</p>}
+      {selected !== '' && <p className="dsh-genui-metered-note">{labelFor(selected)}</p>}
       {error !== undefined && <p className="dsh-genui-metered-note">{error}</p>}
       {sessions.length === 0 && <p className="dsh-genui-metered-note">{t('dfxEmpty')}</p>}
       {summary !== undefined && (
