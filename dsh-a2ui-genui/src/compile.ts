@@ -91,6 +91,10 @@ export class GenuiCompiler {
     for (const message of messages) {
       const components = 'createSurface' in message ? message.createSurface.components ?? [] : 'updateComponents' in message ? message.updateComponents.components : []
       for (const component of components) {
+        const quoted = findQuotedBinding(component)
+        if (quoted !== undefined) {
+          throw new GenuiSpecError('Quoted "' + quoted + '" is a literal string. Data bindings must be unquoted: write Text(' + quoted + ') instead of Text("' + quoted + '").')
+        }
         if (component.component === 'VegaChart' && (component as { spec?: unknown }).spec === undefined) {
           throw new GenuiSpecError('VegaChart requires a spec map: VegaChart({data: ..., mark: ..., encoding: ...}).')
         }
@@ -110,4 +114,23 @@ export class GenuiCompiler {
 function boundDiagnostic(message: string): string {
   const flat = message.replace(/\s+/g, ' ').trim()
   return flat.length <= DIAGNOSTIC_MAX_CHARS ? flat : `${flat.slice(0, DIAGNOSTIC_MAX_CHARS)}…`
+}
+/** Detect a whole-string literal that looks like an unquoted-binding mistake. */
+function findQuotedBinding(value: unknown): string | undefined {
+  if (typeof value === 'string') return /^\$[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? value : undefined
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findQuotedBinding(item)
+      if (found !== undefined) return found
+    }
+    return undefined
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value)) {
+      if (key === 'id' || key === 'component' || key === '@catalogId') continue
+      const found = findQuotedBinding(item)
+      if (found !== undefined) return found
+    }
+  }
+  return undefined
 }

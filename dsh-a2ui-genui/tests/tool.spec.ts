@@ -95,3 +95,19 @@ describe('diagram cards (skill few-shot)', () => {
     expect(image?.url?.startsWith('data:image/svg+xml,')).toBe(true)
   })
 })
+describe('binding syntax guard', () => {
+  it('rejects quoted binding-like literals with an unquote hint', () => {
+    expect(() => compiler.compile('root = Text("$rank")', undefined, LIMITS)).toThrow(/unquoted/)
+  })
+  it('compiles unquoted relative bindings into path bindings', () => {
+    const result = compiler.compile('row = Text($name)\nroot = Column(_template($/items, row))', undefined, LIMITS)
+    const message = result.messages[0]
+    if (!('createSurface' in message)) throw new Error('expected createSurface')
+    const row = (message.createSurface.components ?? []).find((c: { id?: string }) => c.id === 'row') as { text?: unknown } | undefined
+    expect(JSON.stringify(row?.text)).toContain('@path')
+  })
+  it('allows genuine dollar literals that are not binding-shaped', () => {
+    const result = compiler.compile('root = Text("$5 off today")', undefined, LIMITS)
+    expect(result.componentCount).toBe(1)
+  })
+})

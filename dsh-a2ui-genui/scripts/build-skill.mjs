@@ -73,6 +73,15 @@ const usage = [
   "chart = VegaChart({data: {values: [{month: \"Jan\", revenue: 3}, {month: \"Feb\", revenue: 5}]}, mark: \"bar\", encoding: {x: {field: \"month\", type: \"nominal\"}, y: {field: \"revenue\", type: \"quantitative\"}}}, 240)",
   "Keep specs under ~1500 characters; inline data.values; no external URLs, no fetch-based transforms. Wrap the chart in Card/Column with a Text title.",
   "",
+  "CRITICAL binding syntax: data bindings are UNQUOTED. Text($rank) binds; Text(\"$rank\") is the literal string \"$rank\" and will display verbatim. Same for $/absolute paths.",
+  "",
+  "### Example: templated leaderboard rows",
+  "",
+  "row = Row([Text($rank, variant=\"caption\", weight=1), Text($name, weight=7), Text($score, weight=1)])",
+  "lst = Column(_template($/items, row))",
+  "root = Card(Column([Text(\"Leaderboard\"), lst]))",
+  "$/items = [{rank: \"1\", name: \"Alpha\", score: \"1500\"}, {rank: \"2\", name: \"Beta\", score: \"1400\"}]",
+  "",
 ].join('\n')
 
 const content = coreAdapted.trimEnd() + '\n\n' + catalog.trimEnd() + '\n' + usage
