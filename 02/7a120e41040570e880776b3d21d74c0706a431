@@ -1,0 +1,29 @@
+dsh-a2ui-genui/src/client/chart/vega-view.tsx
+  s_1133d5081b0b1b::t_116aa23cd70327 2,53,56-57,59-72,109,111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.10",
+  "base_commit_sha": "027a120e41040570e880776b3d21d74c0706a431",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "qwen4-max"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4-pro":{"additions":93,"deletions":4,"traces":["t_116aa23cd70327","t_0aaaa3f853c747","t_7373c657ac1bc4","t_8344c962db069e","t_a9c2b1c58edbe8","t_b21e63aa62474f","t_d6973a637d64bb","t_ebaef6fc40ca02","t_f63bc55095cb5d"]}},
+        "stats_total_additions": 93,
+        "stats_total_deletions": 4
+      }
+    }
+  }
+}
