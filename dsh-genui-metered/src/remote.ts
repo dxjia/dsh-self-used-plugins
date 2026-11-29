@@ -87,7 +87,7 @@ const usageSchema = z.object({
 })
 const estimatedSchema = z.object({
   residentPerStep: z.number(), skillBody: z.number(), dslOutput: z.number(),
-  resultRender: z.number(), actionMessages: z.number(), extraInput: z.number(), extraOutput: z.number(),
+  resultRender: z.number(), renderCarrySteps: z.number(), actionMessages: z.number(), extraInput: z.number(), extraOutput: z.number(),
 })
 const dfxSummarySchema = z.object({
   sessionId: z.string(), renders: z.number(), renderSteps: z.number(), skillLoads: z.number(),

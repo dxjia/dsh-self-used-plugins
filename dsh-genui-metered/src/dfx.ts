@@ -53,6 +53,7 @@ export interface DfxSummary {
     readonly skillBody: number
     readonly dslOutput: number
     readonly resultRender: number
+    readonly renderCarrySteps: number
     readonly actionMessages: number
     readonly extraInput: number
     readonly extraOutput: number
@@ -75,6 +76,7 @@ interface SessionFold {
   turns: Set<number>
   steps: number
   stepsAfterSkillLoad: number
+  renderStepSeq: number[]
   dslOutput: number
   resultRender: number
   usage: { input: number; cacheRead: number; cacheWrite: number; output: number; reasoning: number; with: number; missing: number }
@@ -88,7 +90,7 @@ function emptyFold(): SessionFold {
     renders: 0, renderSteps: new Set(), skillLoads: 0, skillLoadSteps: new Set(), skillLoadStep: undefined,
     validationFailures: 0, retrySteps: new Set(), failedTurns: new Set(),
     actionFollowups: 0, actionSteers: 0, silentActions: 0, actionMessageTokens: 0,
-    turns: new Set(), steps: 0, stepsAfterSkillLoad: 0, dslOutput: 0, resultRender: 0,
+    turns: new Set(), steps: 0, stepsAfterSkillLoad: 0, renderStepSeq: [], dslOutput: 0, resultRender: 0,
     usage: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0, with: 0, missing: 0 },
     retryOutput: 0, lastTurn: undefined, lastStep: undefined,
   }
@@ -149,9 +151,10 @@ export class DfxRecorder {
   async summarize(sessionId: string): Promise<DfxSummary> {
     if (!this.folds.has(sessionId)) await this.replay(sessionId)
     const fold = this.fold(sessionId)
+    const renderCarrySteps = fold.renderStepSeq.reduce((sum, seq) => sum + Math.max(0, fold.steps - seq), 0)
     const extraInput = this.resident * fold.steps
       + this.skillBody * fold.stepsAfterSkillLoad
-      + this.resultRender * fold.renders
+      + this.resultRender * renderCarrySteps
       + fold.actionMessageTokens
       + fold.validationFailures * estimateText('Component is not defined in the catalog. Please correct the syntax error in your Express DSL.')
     return {
@@ -181,6 +184,7 @@ export class DfxRecorder {
         skillBody: this.skillBody,
         dslOutput: fold.dslOutput,
         resultRender: this.resultRender,
+        renderCarrySteps,
         actionMessages: fold.actionMessageTokens,
         extraInput,
         extraOutput: fold.dslOutput + fold.retryOutput,
@@ -220,6 +224,7 @@ export class DfxRecorder {
       const meta = readGenuiMeta(payload.meta)
       if (meta !== undefined) {
         fold.renders += 1
+        fold.renderStepSeq.push(fold.steps)
         fold.dslOutput += typeof payload.dslTokens === 'number' ? payload.dslTokens : 0
         this.persist({ ts: event.time, sessionId, kind: 'render', turn: fold.lastTurn, step: fold.lastStep, detail: { dslTokens: typeof payload.dslTokens === 'number' ? payload.dslTokens : 0, source: 'record' } })
       } else if (typeof payload.error === 'string') {
@@ -376,6 +381,7 @@ export class DfxRecorder {
             fold.renderSteps.add('legacy:' + String(fold.renders))
           }
           fold.renders += 1
+          fold.renderStepSeq.push(fold.steps)
           fold.dslOutput += record.detail?.source === 'record'
             ? Number(record.detail?.dslTokens ?? 0)
             : estimateText('x'.repeat(Number(record.detail?.dslChars ?? 0)))
