@@ -108,9 +108,6 @@ function resolveBackground(node: HTMLElement): string {
   return themeToken('--dsw-alias-bg-layer-1', '#ffffff')
 }
 
-/** Padding added around the captured surface so content does not touch the edges. */
-const EXPORT_PADDING_PX = 16
-
 /**
  * Render one DOM subtree to PNG, keeping only the surface content (card chrome
  * such as the title bar and toggle stays out). Elements carrying
@@ -120,27 +117,18 @@ const EXPORT_PADDING_PX = 16
  * sizing it to the bare node would shift the content and clip the far edges.
  */
 export async function pngFile(meta: GenuiMeta, node: HTMLElement): Promise<ExportFile> {
+  // Nothing on the live node may be touched: any style mutation would reflow
+  // the card in the conversation and the user sees it flicker. The surface
+  // already carries the catalog's own 16px card padding, so no extra gutter is
+  // needed, and the canvas is left at the node's natural size.
   const background = resolveBackground(node)
-  const previousPadding = node.style.padding
-  const previousBackground = node.style.background
-  // Padding is applied to the real node rather than through the library's
-  // size options: those resize the clone without resizing the canvas, which
-  // pushed content down-right and left white gutters on the top and left.
-  node.style.padding = EXPORT_PADDING_PX + 'px'
-  node.style.background = background
-  void node.getBoundingClientRect()
-  try {
-    const dataUrl = await toPng(node, {
-      pixelRatio: 2,
-      backgroundColor: background,
-      cacheBust: true,
-      filter: element => !(element instanceof HTMLElement && element.hasAttribute('data-export-skip')),
-    })
-    return { name: baseFileName(meta) + '.png', blob: dataUrlToBlob(dataUrl) }
-  } finally {
-    node.style.padding = previousPadding
-    node.style.background = previousBackground
-  }
+  const dataUrl = await toPng(node, {
+    pixelRatio: 2,
+    backgroundColor: background,
+    cacheBust: true,
+    filter: element => !(element instanceof HTMLElement && element.hasAttribute('data-export-skip')),
+  })
+  return { name: baseFileName(meta) + '.png', blob: dataUrlToBlob(dataUrl) }
 }
 
 /** Decode a PNG data URL into a blob without a network round trip. */

@@ -555,6 +555,4 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 
 为使 Express 可导出，`genui_render` 现在把 `args.express` 同时写入 plugin record 的 meta 和 tool result 的 presentationMeta；`GenuiMeta.express` 为可选字段，历史记录缺失时菜单项置灰并提示。
 
-**导出版式修正（2026-11-30）**：PNG 只截 surface 内容（卡片标题栏与展开按钮属于外壳，且 surface 自带标题），并在捕获期间临时给真实节点加 16px padding、取最近的非透明祖先背景色，截图后恢复样式。不能用 html-to-image 的 `width/height/style` 组合：它把 style 应用到克隆体却仍按原节点尺寸建画布，导致内容右下偏移、左上露出白边、右下被裁。
-
-另记一条工具链事实：headless Chromium 的 `--virtual-time-budget` 下 **requestAnimationFrame 完全不推进**（setTimeout 正常），而 html-to-image 内部依赖 rAF，因此 PNG 像素级自动验证需要 puppeteer/CDP；当前以单元测试断言参数与样式行为，最终效果由实机确认。
+**消除导出闪烁（2026-11-30）**：此前为做留白而临时修改真实节点的 padding/背景，会让会话中的卡片真实重排，用户看到明显闪烁。现改为**完全不触碰实时 DOM**：`toPng` 只传 `pixelRatio` 与解析出的背景色。留白由 A2UI Card 自身的 `padding/margin: var(--a2ui-spacing-m, 16px)` 提供，无需额外内边距；回归测试断言捕获期间与之后的 `style.cssText` 始终为空。
