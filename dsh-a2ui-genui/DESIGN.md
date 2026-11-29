@@ -547,3 +547,8 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 ### 追加：图表渲染链路三修（2026-11-29，session-260565e6 红框错误归因）
 
 红框错误 `require("./client.support.js") missed the module table` 暴露三个构建/内核问题：① 内核对该版本的**跨层动态 chunk hop** 不可靠（一层 hop 已验证、二层失败）→ 扁平化为单懒 chunk（SurfaceHost 含 renderer+实现+vega，3.87MB，首卡下载后缓存）；② rolldown 对含副作用声明的动态 chunk 在 entry 顶部发射**同步 preload require**（浏览器内核必炸）→ generateBundle hook 重写为 `void require.async(...).catch()`（chunk 为纯定义，无顺序依赖）；③ vega-loader node build 带进 fs/http/stream 等内置 require → 客户端 alias 到 node-stub（含 Readable/Writable 空类，因 node adapter 模块_scope 检查 `Stream.Readable.prototype`）。38/38 绿。
+### 追加：图表空白真根因——vega 版本错配 + markdown 渲染器缺失（2026-11-29，用户 Console 报错）
+
+用户提供的真实 Console 报错一举定位两处：① `The compiled spec uses Vega v6, but current version is v5.33.1`（×10）——vega-embed@6.29 捆绑 vega-lite@6（产出 Vega v6 spec）却解析到 vega@5.33 运行时，vegaEmbed 解析失败导致空白；此前 jsdom 复现用的是不同依赖路径故未暴露。修复：三者对齐到 vega@6.4 + vega-lite@6.5 + vega-embed@7.4（同一代），vega-canvas@2 的 node 入口含顶层 await，alias 到 browser 入口。② `[MarkdownDirective] no markdown renderer is configured`——Text 组件 markdown 一直未被渲染，接入 `@a2ui/markdown-it` 的 renderMarkdown 经 MarkdownContext 提供。新增真实 vega 6（非 mock）编译真实卡片 spec 的回归测试，断言零版本告警。41/41 + 新增全绿。
+
+**教训**：jsdom 复现不能替代真浏览器 Console；mock 掉的依赖（vega）在测试里永远"正确"。涉及第三方运行时的集成，必须有**真实依赖 + 真实数据**的测试路径。

@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import { Catalog, MessageProcessor } from '@a2ui/web_core'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
-import { A2uiSurface, type ReactCatalogComponent } from '@a2ui/react'
+import { A2uiSurface, MarkdownContext, type ReactCatalogComponent } from '@a2ui/react'
+import { renderMarkdown } from '@a2ui/markdown-it'
 import type { GenuiActionPayload } from '../remote.ts'
 import type { GenuiMeta } from './meta.ts'
 import { VegaChartApi, VEGACHART_CATALOG_ID } from '../chart/api.ts'
@@ -65,7 +66,11 @@ export function SurfaceHost({ meta, onAction }: SurfaceHostProps) {
     return () => { created.unsubscribe(); deleted.unsubscribe() }
   }, [processor, meta.surfaceId])
   if (surface === undefined) return null
-  return <A2uiSurface surface={surface} />
+  return (
+    <MarkdownContext.Provider value={renderMarkdown}>
+      <A2uiSurface surface={surface} />
+    </MarkdownContext.Provider>
+  )
 }
 
 export type { GenuiMeta } from './meta.ts'

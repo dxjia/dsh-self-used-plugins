@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { defineConfig, Rolldown, type TsdownPlugin, type UserConfig } from 'tsdown'
 
 const NODE_STUB = join(import.meta.dirname, 'src/client/chart/node-stub.ts')
+const VEGA_CANVAS_BROWSER = join(import.meta.dirname, 'node_modules/.pnpm/vega-canvas@2.0.0/node_modules/vega-canvas/build/vega-canvas.browser.js')
 
 const PACKAGE_ID = 'dsh-a2ui-genui'
 
@@ -92,6 +93,7 @@ const client: UserConfig = {
     stream: NODE_STUB,
     url: NODE_STUB,
     zlib: NODE_STUB,
+    'vega-canvas': VEGA_CANVAS_BROWSER,
   },
   name: `${PACKAGE_ID}/client`,
   entry: { client: 'src/client/index.ts' },
