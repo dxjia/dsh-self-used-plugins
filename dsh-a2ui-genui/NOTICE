@@ -16,3 +16,6 @@ http://www.apache.org/licenses/LICENSE-2.0. Bundled A2UI sources retain their
 original copyright headers. zod (MIT), antlr4ng (BSD-3-Clause), lit
 (BSD-3-Clause), markdown-it (MIT), and dompurify (Apache-2.0/MIT) are bundled
 under their respective licenses.
+The VegaChart catalog definition (src/chart/api.ts) mirrors the component
+signature of the A2UI VegaChart catalog (Apache-2.0, Copyright 2024 Google
+LLC); the renderer implementation is original to this plugin.

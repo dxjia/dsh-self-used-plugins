@@ -541,3 +541,6 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 |  compaction/超长会话 | 加载窗口外卡片不渲染 | 全日志 fold 不受影响 ✓ | DSH 固有窗口行为，所有工具卡片相同，已列限制 |
 
 **本轮另修**：PTC 下 skill body 成本漏计（嵌套加载无 tool/call skill 事件）→ 改从 run_code 参数检测嵌套加载；extraSteps 仅计直接加载（嵌套不增模型轮）。**待实测项**：交互回传三模式（followup/steer/silent）服务路由、subagent 会话卡片。
+### 追加：VegaChart 图表落地（方案 B，2026-11-29）
+
+上游 @a2ui/catalog-vegachart 未发布 npm（404），故自写薄实现：共享 schema 面 src/chart/api.ts（host 校验用 Catalog schema-only）+ client React 实现（createComponentImplementation 弃用 render 必填、view 走 useNodeView）+ vega-view 纯 react+vega chunk。三级懒加载：SurfaceHost 1.1KB → support 1.2MB（web_core+renderer+实现）→ vega-view 2.67MB（仅含 VegaChart 的卡片加载）。**kernel 安全约束**：动态 chunk 间不得有同步 sibling require（共享模块会被 rolldown 抽成共享 chunk 导致内核同步 require 抛错）——通过 chunk 间 bundled 模块零重叠保证（react 为 external）。compiler 增加 VegaChart spec 必填守卫。skill 增补 VegaChart 签名与 few-shot（4090 词）。34/34 测试绿。

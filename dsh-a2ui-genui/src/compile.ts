@@ -2,6 +2,7 @@
 import { A2uiError, A2uiGenerator, CatalogConfig, ExpressFormatFactory } from '@a2ui/agent'
 import type { AgentToRendererMessage } from '@a2ui/agent'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
+import { createVegaCatalogSchema, VEGACHART_CATALOG_ID } from './chart/api.ts'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 
 /** Expected invalid-spec failure; keeps a stable code on the tool result. */
@@ -39,9 +40,10 @@ export class GenuiCompiler {
 
   constructor() {
     const catalog = new CatalogConfig(basicCatalog)
-    const generator = new A2uiGenerator([catalog])
+    const vega = new CatalogConfig(createVegaCatalogSchema())
+    const generator = new A2uiGenerator([catalog, vega])
     this.processor = generator.createProcessor(
-      { '1.0': { supportedCatalogIds: [basicCatalog.id] } },
+      { '1.0': { supportedCatalogIds: [basicCatalog.id, VEGACHART_CATALOG_ID] } },
       new ExpressFormatFactory(),
     )
   }
@@ -85,6 +87,14 @@ export class GenuiCompiler {
         componentCount += message.createSurface.components?.length ?? 0
       }
       if ('updateComponents' in message) componentCount += message.updateComponents.components.length
+    }
+    for (const message of messages) {
+      const components = 'createSurface' in message ? message.createSurface.components ?? [] : 'updateComponents' in message ? message.updateComponents.components : []
+      for (const component of components) {
+        if (component.component === 'VegaChart' && (component as { spec?: unknown }).spec === undefined) {
+          throw new GenuiSpecError('VegaChart requires a spec map: VegaChart({data: ..., mark: ..., encoding: ...}).')
+        }
+      }
     }
     if (componentCount === 0) {
       throw new GenuiSpecError('The program created no components. Assign root = Component(...).')

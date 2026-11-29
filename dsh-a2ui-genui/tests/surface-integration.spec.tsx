@@ -22,7 +22,8 @@ describe('SurfaceHost integration', () => {
     document.body.append(container)
     const root = createRoot(container)
     await act(async () => { root.render(<SurfaceHost meta={meta} onAction={() => {}} />) })
-    await act(async () => {})
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)) })
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)) })
     const html = container.innerHTML
     console.log('RENDERED LENGTH:', html.length)
     console.log('RENDERED HEAD:', html.slice(0, 600))

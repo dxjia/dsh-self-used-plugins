@@ -67,6 +67,12 @@ const usage = [
   BT + BT + BT,
   "Then one prose sentence pointing at the card. For a deeper answer, add a second card or prose covering the walking-around-360° view and the spherical/hyperbolic comparison.",
   "",
+  "### Charts with VegaChart",
+  "",
+  "For data charts (bar, line, area, point, arc, heatmap), use VegaChart with a Vega-Lite spec map:",
+  "chart = VegaChart({data: {values: [{month: \"Jan\", revenue: 3}, {month: \"Feb\", revenue: 5}]}, mark: \"bar\", encoding: {x: {field: \"month\", type: \"nominal\"}, y: {field: \"revenue\", type: \"quantitative\"}}}, 240)",
+  "Keep specs under ~1500 characters; inline data.values; no external URLs, no fetch-based transforms. Wrap the chart in Card/Column with a Text title.",
+  "",
 ].join('\n')
 
 const content = coreAdapted.trimEnd() + '\n\n' + catalog.trimEnd() + '\n' + usage

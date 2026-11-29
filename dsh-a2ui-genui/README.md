@@ -7,6 +7,7 @@ Design rationale: [DESIGN.md](./DESIGN.md). DSH compatibility: `>=0.2.2-rc.5 <0.
 ## How it works
 
 - **Host**: registers the `genui_render` tool (A2UI Express DSL argument), compiles and validates it server-side with `@a2ui/agent` against the built-in basic v1 catalog, and persists the wire messages as replayable card metadata. Explanatory diagrams are supported through `Image` with inline SVG data URLs (browser-sandboxed, no script execution); the skill teaches the pattern with a triangle-proof few-shot. A short resident guidance section plus an on-demand `a2ui-genui` skill (~6k tokens, loaded only before first use) keep the resident cost small.
+- **Charts**: `VegaChart` (Vega-Lite spec) via a custom catalog with an own React implementation; the vega runtime loads in a per-chart lazy chunk.
 - **Client**: each settled call projects a top-level `conversation.chat.node` card (always visible, independent of the collapsed process group) rendering an `@a2ui/react` surface via a lazy chunk; the tool row inside the process group stays a compact reference. Button/form actions route through a Typert Remote back into the session as a bounded `[genui-action]` user message (configurable: new turn, steering, or silent).
 - **DFX**: a `session/event` recorder attributes renders, skill loads, failures, retries, and action round trips per turn/step, splits measured adapter usage from heuristic estimates, persists JSONL under `~/.dsh/genui-dfx/`, and shows a per-session panel in Settings → GenUI usage with JSON export.
 

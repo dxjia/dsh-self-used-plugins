@@ -14,7 +14,7 @@ function zodIsExternal(id: string, importer: string | undefined): boolean {
   if (id.includes('zod@3')) return false
   if (id !== 'zod') return false
   if (importer === undefined) return true
-  if (!importer.includes('node_modules')) return true
+  if (!importer.includes('node_modules')) return importer.endsWith('remote.ts')
   return importer.includes('dsh-typert-protocol')
 }
 
@@ -80,6 +80,7 @@ const client: UserConfig = {
   },
   outputOptions: {
     paths: (id: string) => id.includes('zod@4') ? 'zod' : id,
+    advancedChunks: { minShareCount: 3 },
     entryFileNames: 'client.js',
     chunkFileNames: 'client.[name].js',
     sourcemapExcludeSources: false,
