@@ -92,14 +92,22 @@ function themeToken(name: string, fallback: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
 }
 
+/** Padding added around the captured surface so content does not touch the edges. */
+const EXPORT_PADDING_PX = 16
+
 /**
- * Render one DOM subtree to PNG. Elements carrying data-export-skip are
- * excluded so card chrome such as the export button never lands in the image.
+ * Render one DOM subtree to PNG, keeping only the surface content (card chrome
+ * such as the title bar and toggle stays out). Elements carrying
+ * data-export-skip inside the surface are excluded too.
  */
 export async function pngFile(meta: GenuiMeta, node: HTMLElement): Promise<ExportFile> {
   const dataUrl = await toPng(node, {
     pixelRatio: 2,
     backgroundColor: themeToken('--dsw-alias-bg-layer-1', '#ffffff'),
+    style: {
+      padding: EXPORT_PADDING_PX + 'px',
+      backgroundColor: themeToken('--dsw-alias-bg-layer-1', '#ffffff'),
+    },
     cacheBust: true,
     filter: element => !(element instanceof HTMLElement && element.hasAttribute('data-export-skip')),
   })

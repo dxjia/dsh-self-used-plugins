@@ -74,7 +74,6 @@ async function afterPaint(): Promise<void> {
 
 /** Render one card; the export menu saves artifacts and zoom opens an enlarged view. */
 export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }: GenuiCardSurfaceProps) {
-  const cardRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(0)
@@ -148,7 +147,9 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
   const exportPng = (): void => {
     setMenuOpen(false)
     void run(async () => {
-      const node = cardRef.current
+      // Capture the surface itself: the card title bar and expand toggle are
+      // chrome around it and must not appear in the exported image.
+      const node = contentRef.current
       if (node === null) return
       const wasExpanded = expanded
       // A collapsed card only paints its preview, so capture the full content.
@@ -161,7 +162,7 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
     })
   }
   return (
-    <div className="dsh-genui-metered-card" ref={cardRef}>
+    <div className="dsh-genui-metered-card">
       <div className="dsh-genui-metered-card__header">
         {meta.title !== null && <div className="dsh-genui-metered-card__title">{meta.title}</div>}
         <div className="dsh-genui-metered-card__actions" data-export-skip="true" ref={menuRef}>
