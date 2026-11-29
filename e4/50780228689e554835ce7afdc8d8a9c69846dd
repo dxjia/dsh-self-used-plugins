@@ -1,0 +1,79 @@
+dsh-a2ui-genui/src/client/chart/support.tsx
+  s_1133d5081b0b1b::t_e4e676cccae184 1-65
+dsh-a2ui-genui/src/client/chart/vega-view.tsx
+  s_1133d5081b0b1b::t_cac3f8ab93e031 1-35
+dsh-a2ui-genui/src/compile.ts
+  s_1133d5081b0b1b::t_d352efbed85dbe 5,43-44,46,113
+  s_1133d5081b0b1b::t_f1711b83e0f353 91-98
+dsh-a2ui-genui/src/chart/api.ts
+  s_1133d5081b0b1b::t_49b8d679a5c8b4 1-28
+dsh-a2ui-genui/src/client/SurfaceHost.tsx
+  s_1133d5081b0b1b::t_5d1185145d54ad 1-2,12,14,16-20
+dsh-a2ui-genui/tests/chart-element.spec.tsx
+  s_8c8b7650e92b8b::t_d333132ab2a6c2 1-26
+dsh-a2ui-genui/README.md
+  s_1133d5081b0b1b::t_83802306722a61 10,81
+dsh-a2ui-genui/DESIGN.md
+  s_1133d5081b0b1b::t_5718c184fb730d 544-546
+dsh-a2ui-genui/NOTICE
+  s_1133d5081b0b1b::t_c1977810939de7 19-21
+dsh-a2ui-genui/tests/surface-integration.spec.tsx
+  s_1133d5081b0b1b::t_58a7aea0abf10d 25-26
+dsh-a2ui-genui/tsdown.config.ts
+  s_1133d5081b0b1b::t_258d2ae32b8d9c 17,113
+  s_1133d5081b0b1b::t_f10b569db741a3 83
+dsh-a2ui-genui/tests/chart.spec.ts
+  s_1133d5081b0b1b::t_00ab1648b27134 20,22
+  s_1133d5081b0b1b::t_979777ba7b7031 1-19,21
+dsh-a2ui-genui/src/client/chart/implementation.tsx
+  s_1133d5081b0b1b::t_a4d9511583cce3 1-10,12-24
+  s_1133d5081b0b1b::t_a5f5120b44a533 11,25
+dsh-a2ui-genui/package.json
+  s_1133d5081b0b1b::t_587b31dd407c7f 118
+  s_1133d5081b0b1b::t_b699f00c9e32c9 113
+dsh-a2ui-genui/pnpm-lock.yaml
+  s_1133d5081b0b1b::t_ffccff6c45874e 123-125,138-140,1092-1097,1113-1115,1167-1174,1204-1207,1212-1218,1229-1310,1330-1332,1349-1351,1367-1370,1381-1383,1401-1408,1436-1439,1470-1472,1664-1672,1728-1730,1766-1768,1797-1808,1834-1837,1842-1844,1887-1889,1910-2036,2125-2127,2145-2147,2153-2156,2176-2179,2185-2192,3108-3110,3127-3128,3194-3197,3218-3223,3226-3229,3239-3316,3330-3333,3342-3343,3352-3353,3362-3363,3373-3376,3407-3408,3450-3451,3616-3619,3662-3663,3729-3730,3751-3765,3785-3788,3793-3794,3826-3827,3843-4156,4202-4203,4217-4221,4227-4232,4239-4240,4243-4253
+dsh-a2ui-genui/scripts/build-skill.mjs
+  s_1133d5081b0b1b::t_d33791a7defd31 70-75
+dsh-a2ui-genui/src/skill-content.ts
+  s_1133d5081b0b1b::t_6774adba45f941 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.10",
+  "base_commit_sha": "e450780228689e554835ce7afdc8d8a9c69846dd",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "qwen4-max"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"qwen4-max":{"additions":395,"deletions":88}},
+        "stats_total_additions": 395,
+        "stats_total_deletions": 88
+      }
+    },
+    "s_8c8b7650e92b8b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20742-b79e-7df0-bf87-ceb2950504e9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"gpt-6.2-sol":{"additions":84,"deletions":12}},
+        "stats_total_additions": 84,
+        "stats_total_deletions": 12
+      }
+    }
+  }
+}
