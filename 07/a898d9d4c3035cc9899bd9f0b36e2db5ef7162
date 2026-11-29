@@ -1,0 +1,32 @@
+dsh-floating-note/src/client/NotesSection.tsx
+  s_8c8b7650e92b8b::t_22d342f8c556c0 60-63,70
+dsh-floating-note/src/client/state.ts
+  s_8c8b7650e92b8b::t_22d342f8c556c0 22,39,64-65,77-78,169-173,179-180,241-242
+dsh-floating-note/src/client/locales.ts
+  s_8c8b7650e92b8b::t_22d342f8c556c0 15,42
+dsh-floating-note/tests/state.spec.ts
+  s_8c8b7650e92b8b::t_52b45102b59c7d 120-139,155
+dsh-floating-note/src/client/styles.ts
+  s_8c8b7650e92b8b::t_22d342f8c556c0 19-20,30,77
+dsh-floating-note/src/client/NoteOverlay.tsx
+  s_8c8b7650e92b8b::t_22d342f8c556c0 7-12,70
+dsh-floating-note/README.md
+  s_8c8b7650e92b8b::t_22d342f8c556c0 16-17,23
+  s_8c8b7650e92b8b::t_4c616106a05b8b 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.10",
+  "base_commit_sha": "07a898d9d4c3035cc9899bd9f0b36e2db5ef7162",
+  "prompts": {},
+  "sessions": {
+    "s_8c8b7650e92b8b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20742-b79e-7df0-bf87-ceb2950504e9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  }
+}
