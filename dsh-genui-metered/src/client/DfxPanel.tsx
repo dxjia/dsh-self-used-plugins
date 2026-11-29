@@ -100,7 +100,7 @@ export function DfxPanel(props: Props) {
     URL.revokeObjectURL(url)
   }
   const labelFor = (id: string): string => byId[id as SessionId]?.displayTitle ?? id
-  const pick = (id: string): void => { setSelected(id); setFocused(false) }
+  const pick = (id: string): void => { setSelected(id); setFocused(false); setQuery('') }
   return (
     <div className="dsh-genui-metered-dfx">
       <p className="dsh-genui-metered-note">{t('dfxDescription')}</p>
@@ -108,13 +108,11 @@ export function DfxPanel(props: Props) {
         <input
           className="dsh-genui-metered-dfx__search"
           type="text"
-          value={query}
-          placeholder={t('dfxSearch')}
-          onFocus={() => { setFocused(true) }}
-          onBlur={() => { setFocused(false) }}
+          value={focused ? query : selected !== '' ? labelFor(selected) : ''}
+          onFocus={() => { setFocused(true); setQuery(''); setVisibleCount(PAGE_SIZE) }}
+          onBlur={() => { setFocused(false); setQuery('') }}
           onChange={event => { setQuery(event.target.value); setVisibleCount(PAGE_SIZE); setFocused(true) }}
         />
-        <span className="dsh-genui-metered-note">{t('dfxSessionCount', { shown: String(options.length), total: String(filtered.length) })}</span>
         {focused && filtered.length > 0 && (
           <div className="dsh-genui-metered-dfx__dropdown">
             <div className="dsh-genui-metered-dfx__list" ref={listRef}>
@@ -138,7 +136,7 @@ export function DfxPanel(props: Props) {
           </div>
         )}
       </div>
-      {selected !== '' && <p className="dsh-genui-metered-note">{labelFor(selected)}</p>}
+      {selected !== '' && <p className="dsh-genui-metered-note">{t('dfxSessionId')}: {selected}</p>}
       {error !== undefined && <p className="dsh-genui-metered-note">{error}</p>}
       {sessions.length === 0 && <p className="dsh-genui-metered-note">{t('dfxEmpty')}</p>}
       {summary !== undefined && (
