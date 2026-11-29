@@ -1,5 +1,5 @@
 /** Vega-Lite chart view: mounts vega-embed; only react and vega in this chunk. */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import vegaEmbed from 'vega-embed'
 
 /** Props of one chart: resolved Vega-Lite spec and optional pixel height. */
@@ -50,10 +50,26 @@ function decorateSpec(spec: Record<string, unknown>): Record<string, unknown> {
   return spec
 }
 
-/** Embed one spec; re-embed on spec change; finalize on unmount. */
+/** Embed one spec; re-embed on spec change or when the container becomes visible. */
 export function VegaView({ spec, height }: VegaViewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  /** A chart inside a hidden tab mounts at width 0; embed only once measurable. */
+  const [visible, setVisible] = useState(typeof ResizeObserver === 'undefined')
   useEffect(() => {
+    const container = containerRef.current
+    if (container === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(entries => {
+      const width = entries[0]?.contentRect.width ?? 0
+      setVisible(previous => {
+        const next = width > 8
+        return previous === next ? previous : next
+      })
+    })
+    observer.observe(container)
+    return () => { observer.disconnect() }
+  }, [])
+  useEffect(() => {
+    if (!visible) return
     const container = containerRef.current
     if (container === null) return
     let view: { finalize: () => void } | undefined
@@ -90,6 +106,6 @@ export function VegaView({ spec, height }: VegaViewProps) {
       alive = false
       view?.finalize()
     }
-  }, [spec, height])
+  }, [spec, height, visible])
   return <div ref={containerRef} style={{ width: '100%', overflowX: 'auto' }} />
 }
