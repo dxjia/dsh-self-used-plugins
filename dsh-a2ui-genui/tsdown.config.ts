@@ -1,5 +1,8 @@
 /** Build the Host ESM entry and the browser module-loader factory. */
+import { join } from 'node:path'
 import { defineConfig, Rolldown, type TsdownPlugin, type UserConfig } from 'tsdown'
+
+const NODE_STUB = join(import.meta.dirname, 'src/client/chart/node-stub.ts')
 
 const PACKAGE_ID = 'dsh-a2ui-genui'
 
@@ -36,6 +39,21 @@ function hostExternal(id: string, importer: string | undefined): boolean {
 function asyncChunkRequire(): TsdownPlugin {
   return {
     name: 'a2ui-genui-async-chunk-require',
+    generateBundle(_options, bundle) {
+      const preload = /(^|\n)([ \t]*)require\((['"])(\.\/client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js)\3\);/g
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue
+        const matches = [...chunk.code.matchAll(preload)]
+        if (matches.length === 0) continue
+        const ms = new Rolldown.RolldownMagicString(chunk.code)
+        for (const match of matches) {
+          const start = (match.index ?? 0) + match[1].length
+          const end = start + match[0].length - match[1].length
+          ms.overwrite(start, end, match[2] + 'void require.async(' + match[3] + match[4] + match[3] + ').catch(() => {});')
+        }
+        chunk.code = ms.toString()
+      }
+    },
     renderChunk(code, chunk, outputOptions) {
       if (outputOptions.format !== 'cjs') return null
       const transformed = new Rolldown.RolldownMagicString(code)
@@ -63,7 +81,18 @@ function asyncChunkRequire(): TsdownPlugin {
 }
 
 const client: UserConfig = {
-  alias: { 'zod-typert': 'zod' },
+  alias: {
+    'zod-typert': 'zod',
+    canvas: NODE_STUB,
+    encoding: NODE_STUB,
+    fs: NODE_STUB,
+    http: NODE_STUB,
+    https: NODE_STUB,
+    punycode: NODE_STUB,
+    stream: NODE_STUB,
+    url: NODE_STUB,
+    zlib: NODE_STUB,
+  },
   name: `${PACKAGE_ID}/client`,
   entry: { client: 'src/client/index.ts' },
   outDir: 'lib',
@@ -74,6 +103,7 @@ const client: UserConfig = {
   sourcemap: true,
   clean: false,
   plugins: [asyncChunkRequire()],
+  treeshake: { moduleSideEffects: false },
   deps: {
     neverBundle: (id: string, importer?: string) => clientExternal(id, importer),
     alwaysBundle: (id: string, importer?: string) => !clientExternal(id, importer),

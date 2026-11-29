@@ -1,23 +1,68 @@
-/** Thin lazy gate: the A2UI renderer lives in a self-contained chunk. */
-import { Suspense, lazy } from 'react'
+/** Self-contained lazy renderer chunk: basic catalog, VegaChart implementation, vega runtime. */
+/** Self-contained A2UI renderer chunk: basic catalog plus VegaChart React implementation. */
+import { useEffect, useState } from 'react'
+import { Catalog, MessageProcessor } from '@a2ui/web_core'
+import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
+import { A2uiSurface, type ReactCatalogComponent } from '@a2ui/react'
 import type { GenuiActionPayload } from '../remote.ts'
 import type { GenuiMeta } from './meta.ts'
+import { VEGACHART_CATALOG_ID } from '../chart/api.ts'
+import { VegaChartImplementation } from './chart/implementation.tsx'
 
-/** Props of the surface host: durable meta plus the bound action callback. */
+/** Renderer-face VegaChart catalog; its view lazy-loads the vega chunk per chart. */
+const vegaCatalog = new Catalog(
+  VEGACHART_CATALOG_ID,
+  '1.0',
+  [VegaChartImplementation],
+  [],
+  {
+    schemaUri: 'https://json-schema.org/draft/2020-12/schema',
+    schemaId: VEGACHART_CATALOG_ID,
+    title: 'A2UI VegaChart Catalog',
+    description: 'Catalog for rendering Vega-Lite charts in A2UI surfaces.',
+  },
+)
+
+/** Read one action payload from the renderer's action listener shape. */
+interface RendererAction {
+  name: string
+  surfaceId: string
+  sourceComponentId: string
+  timestamp: string
+  context: Record<string, unknown>
+}
+
+/** Props of the surface renderer: durable meta plus the bound action callback. */
 export interface SurfaceHostProps {
   readonly meta: GenuiMeta
   readonly onAction: (payload: GenuiActionPayload) => void
 }
 
-const SurfaceRenderer = lazy(() => import('./chart/support.tsx').then(m => ({ default: m.SurfaceRenderer })))
-
-/** Render one surface; renderer and chart runtime load in self-contained chunks. */
+/** Render one surface from persisted wire messages; replay needs no host state. */
 export function SurfaceHost({ meta, onAction }: SurfaceHostProps) {
-  return (
-    <Suspense fallback={<div className="dsh-a2ui-genui-row">rendering…</div>}>
-      <SurfaceRenderer meta={meta} onAction={onAction} />
-    </Suspense>
-  )
+  const [processor] = useState(() => {
+    const instance = new MessageProcessor<ReactCatalogComponent>([basicCatalog, vegaCatalog], (action: RendererAction) => {
+      onAction({
+        name: action.name,
+        surfaceId: action.surfaceId,
+        sourceComponentId: action.sourceComponentId,
+        timestamp: action.timestamp,
+        context: action.context,
+      })
+    })
+    instance.processMessages(meta.messages as Parameters<MessageProcessor['processMessages']>[0])
+    return instance
+  })
+  const [surface, setSurface] = useState(() => processor.model.surfacesMap.get(meta.surfaceId))
+  useEffect(() => {
+    const sync = () => { setSurface(processor.model.surfacesMap.get(meta.surfaceId)) }
+    sync()
+    const created = processor.onSurfaceCreated(sync)
+    const deleted = processor.onSurfaceDeleted(sync)
+    return () => { created.unsubscribe(); deleted.unsubscribe() }
+  }, [processor, meta.surfaceId])
+  if (surface === undefined) return null
+  return <A2uiSurface surface={surface} />
 }
 
 export type { GenuiMeta } from './meta.ts'

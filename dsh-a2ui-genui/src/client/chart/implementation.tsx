@@ -1,9 +1,8 @@
 /** React implementation of VegaChart; the vega runtime loads per chart. */
-import { Suspense, lazy } from 'react'
 import { useNodeView, type NodeViewProps, type ReactComponentImplementation } from '@a2ui/react'
 import { VegaChartApi } from '../../chart/api.ts'
 
-const VegaView = lazy(() => import('./vega-view.tsx').then(m => ({ default: m.VegaView })))
+import { VegaView } from './vega-view.tsx'
 
 /** Catalog entry: schema plus a React view that lazy-loads the vega chunk. */
 export const VegaChartImplementation = {
@@ -16,10 +15,6 @@ export const VegaChartImplementation = {
     if (spec === undefined || typeof spec !== 'object') {
       return <div className="dsh-a2ui-genui-row">chart: missing spec</div>
     }
-    return (
-      <Suspense fallback={<div className="dsh-a2ui-genui-row">chart loading…</div>}>
-        <VegaView spec={spec} height={height} />
-      </Suspense>
-    )
+    return <VegaView spec={spec} height={height} />
   },
 } satisfies ReactComponentImplementation

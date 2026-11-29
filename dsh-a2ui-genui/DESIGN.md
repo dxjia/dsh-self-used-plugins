@@ -544,3 +544,6 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 ### 追加：VegaChart 图表落地（方案 B，2026-11-29）
 
 上游 @a2ui/catalog-vegachart 未发布 npm（404），故自写薄实现：共享 schema 面 src/chart/api.ts（host 校验用 Catalog schema-only）+ client React 实现（createComponentImplementation 弃用 render 必填、view 走 useNodeView）+ vega-view 纯 react+vega chunk。三级懒加载：SurfaceHost 1.1KB → support 1.2MB（web_core+renderer+实现）→ vega-view 2.67MB（仅含 VegaChart 的卡片加载）。**kernel 安全约束**：动态 chunk 间不得有同步 sibling require（共享模块会被 rolldown 抽成共享 chunk 导致内核同步 require 抛错）——通过 chunk 间 bundled 模块零重叠保证（react 为 external）。compiler 增加 VegaChart spec 必填守卫。skill 增补 VegaChart 签名与 few-shot（4090 词）。34/34 测试绿。
+### 追加：图表渲染链路三修（2026-11-29，session-260565e6 红框错误归因）
+
+红框错误 `require("./client.support.js") missed the module table` 暴露三个构建/内核问题：① 内核对该版本的**跨层动态 chunk hop** 不可靠（一层 hop 已验证、二层失败）→ 扁平化为单懒 chunk（SurfaceHost 含 renderer+实现+vega，3.87MB，首卡下载后缓存）；② rolldown 对含副作用声明的动态 chunk 在 entry 顶部发射**同步 preload require**（浏览器内核必炸）→ generateBundle hook 重写为 `void require.async(...).catch()`（chunk 为纯定义，无顺序依赖）；③ vega-loader node build 带进 fs/http/stream 等内置 require → 客户端 alias 到 node-stub（含 Readable/Writable 空类，因 node adapter 模块_scope 检查 `Stream.Readable.prototype`）。38/38 绿。
