@@ -69,6 +69,7 @@ const CSS = `
 .dsh-genui-metered-dfx__rows--muted { color: var(--dsw-alias-label-secondary); }
 .dsh-genui-metered-dfx__select { max-width: 420px; padding: 4px 8px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
 .dsh-genui-metered-dfx__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 16px; font-size: 12px; color: var(--dsw-alias-label-primary); }
+.dsh-genui-metered-dfx__more { margin-top: 6px; padding: 4px 12px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); cursor: pointer; }
 .dsh-genui-metered-dfx__export { align-self: flex-start; padding: 4px 12px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); cursor: pointer; }
 `
 

@@ -107,6 +107,7 @@ describe('DfxRecorder', () => {
     const recorder = new DfxRecorder(dir, sessionsDir)
     const summary = await recorder.summarize(sid)
     expect(summary.extraSteps).toBe(2)
+    expect(await recorder.sessions()).toContain(sid)
     expect(summary.skillLoads).toBe(1)
     expect(summary.renders).toBe(1)
     expect(summary.renderSteps).toBe(1)
@@ -114,17 +115,17 @@ describe('DfxRecorder', () => {
 
   it('replays persisted records into a fresh recorder', async () => {
     const dir = await tempDir()
-    const first = new DfxRecorder(dir)
+    const sessionsDir = await tempDir()
+    const first = new DfxRecorder(dir, sessionsDir)
     first.ingest('s3', event('tool/call', { turn: 1, step: 1, callId: 'c1', name: 'genui_render', arguments: JSON.stringify({ express: 'root = Text("hi")' }) }, 1))
     first.ingest('s3', event('tool/result', { turn: 1, step: 1, message: { toolCallId: 'c1' } }, 2))
     first.ingest('s3', event('plugin:a2ui-genui/surface', { callId: 'c1', meta: { version: '1.0', surfaceId: 's', catalogId: 'c', messages: [{}], title: null }, dslTokens: 25 }, 101))
     first.recordAction('s3', 'steer', 'text')
     await new Promise(resolve => setTimeout(resolve, 150))
-    const second = new DfxRecorder(dir)
+    const second = new DfxRecorder(dir, sessionsDir)
     const summary = await second.summarize('s3')
     expect(summary.renders).toBe(1)
     expect(summary.actionSteers).toBe(1)
-    expect(await second.sessions()).toContain('s3')
   })
 })
 

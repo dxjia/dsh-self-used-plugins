@@ -16,8 +16,8 @@ type Props = DfxInjected & {
   readonly useSessions: UseSessions
 }
 
-/** Maximum session options rendered at once; search reaches the rest. */
-const MAX_OPTIONS = 50
+/** Session options rendered at once; the "more" button loads the next page. */
+const PAGE_SIZE = 15
 
 interface MetricProps {
   readonly label: string
@@ -43,6 +43,7 @@ export function DfxPanel(props: Props) {
   const [sessions, setSessions] = useState<readonly string[]>([])
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string>('')
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [summary, setSummary] = useState<DfxSummary | undefined>(undefined)
   const [error, setError] = useState<string | undefined>(undefined)
   useEffect(() => {
@@ -53,23 +54,25 @@ export function DfxPanel(props: Props) {
     })
     return () => { alive = false }
   }, [listSessions])
-  const ordered = useMemo(() => {
-    const stamp = (id: string): number => byId[id as SessionId]?.updatedAt ?? -1
-    return [...sessions].sort((a, b) => stamp(b) - stamp(a) || a.localeCompare(b))
-  }, [sessions, byId])
+  const ordered = sessions
   useEffect(() => {
     if (ordered.length > 0) setSelected(previous => (previous === '' ? ordered[0] ?? '' : previous))
   }, [ordered])
-  const options = useMemo(() => {
+  const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    const filtered = needle === '' ? ordered : ordered.filter(id => {
+    if (needle === '') return ordered
+    return ordered.filter(id => {
       const title = byId[id as SessionId]?.displayTitle ?? id
       return title.toLowerCase().includes(needle) || id.toLowerCase().includes(needle)
     })
-    const capped = filtered.slice(0, MAX_OPTIONS)
+  }, [ordered, query, byId])
+  const searching = query.trim() !== ''
+  const options = useMemo(() => {
+    const capped = searching ? filtered : filtered.slice(0, visibleCount)
     if (selected !== '' && !capped.includes(selected)) return [selected, ...capped]
     return capped
-  }, [ordered, query, byId, selected])
+  }, [filtered, searching, visibleCount, selected])
+  const hasMore = !searching && visibleCount < filtered.length
   useEffect(() => {
     if (selected === '') return
     let alive = true
@@ -113,6 +116,7 @@ export function DfxPanel(props: Props) {
         </select>
         <span className="dsh-genui-metered-note">{t('dfxSessionCount', { shown: String(options.length), total: String(sessions.length) })}</span>
       </div>
+      {hasMore && <button type="button" className="dsh-genui-metered-dfx__more" onClick={() => { setVisibleCount(c => c + PAGE_SIZE) }}>{t('dfxMore')}</button>}
       {selected !== '' && <p className="dsh-genui-metered-note">{t('dfxSessionId')}: {selected}</p>}
       {error !== undefined && <p className="dsh-genui-metered-note">{error}</p>}
       {sessions.length === 0 && <p className="dsh-genui-metered-note">{t('dfxEmpty')}</p>}

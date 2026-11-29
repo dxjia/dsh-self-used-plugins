@@ -1,7 +1,7 @@
 /** Token and round-trip DFX: event attribution, dual-track accounting, JSONL persistence. */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
-import { appendFile, mkdir, readFile, readdir } from 'node:fs/promises'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { appendFile, mkdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
@@ -194,14 +194,34 @@ export class DfxRecorder {
     }
   }
 
-  /** List sessions with persisted DFX records. */
+  /** List all sessions from the global session directory, most recently active first. */
   async sessions(): Promise<string[]> {
+    const root = this.sessionsDir
+    const entries: { id: string; mtime: number }[] = []
     try {
-      const names = await readdir(this.dir)
-      return names.filter(name => name.endsWith('.jsonl')).map(name => name.slice(0, -6)).sort()
+      for (const slug of readdirSync(root)) {
+        const slugDir = join(root, slug)
+        const direct = join(slugDir, 'session.v4.jsonl.zstd')
+        if (existsSync(direct)) {
+          let mtime = 0
+          try { mtime = statSync(direct).mtimeMs } catch { /* keep 0 */ }
+          entries.push({ id: slug, mtime })
+          continue
+        }
+        let subs: string[]
+        try { subs = readdirSync(slugDir) } catch { continue }
+        for (const id of subs) {
+          const file = join(slugDir, id, 'session.v4.jsonl.zstd')
+          if (!existsSync(file)) continue
+          let mtime = 0
+          try { mtime = statSync(file).mtimeMs } catch { /* keep 0 */ }
+          entries.push({ id, mtime })
+        }
+      }
     } catch {
       return []
     }
+    return entries.sort((a, b) => b.mtime - a.mtime || a.id.localeCompare(b.id)).map(e => e.id)
   }
 
   private fold(sessionId: string): SessionFold {
