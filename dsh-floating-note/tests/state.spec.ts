@@ -117,6 +117,26 @@ describe('floating note state', () => {
     ])
   })
 
+  it('follows the theme for old defaults and retains old custom colors', () => {
+    expect(normalizeNoteState({ text: 'legacy', color: '#1F2937' }).colorMode).toBe('theme')
+    expect(normalizeNoteState({ notes: [], color: '#0055aa' })).toMatchObject({
+      colorMode: 'custom', color: '#0055aa',
+    })
+  })
+
+  it('remembers the custom color while following the theme', () => {
+    stubStorage()
+    const note = createNoteState()
+    note.actions.setFollowThemeColor(false)
+    expect(createNoteState().store.getSnapshot().colorMode).toBe('custom')
+    note.actions.setColor('#0055aa')
+    note.actions.setFollowThemeColor(true)
+    const restored = createNoteState()
+    expect(restored.store.getSnapshot()).toMatchObject({ colorMode: 'theme', color: '#0055aa' })
+    restored.actions.setFollowThemeColor(false)
+    expect(restored.store.getSnapshot()).toMatchObject({ colorMode: 'custom', color: '#0055aa' })
+  })
+
   it('clamps window and appearance edits', () => {
     const note = createNoteState()
     note.actions.addNote()

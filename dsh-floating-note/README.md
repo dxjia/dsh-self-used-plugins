@@ -13,11 +13,14 @@
 - Immediate browser-local persistence for every note and all display preferences.
 - Controls for font size, font family, text color, and overall window opacity, shared by all notes.
 - A draggable header and native resize handle, with the resulting position and size saved locally.
-- Light and dark theme tokens from dsh, with localized Chinese and English copy.
+- Note surfaces and the default text color update when dsh switches between light and dark. Turn off **Match text color to theme** to use one custom color in both themes.
+- Chinese and English interface copy.
 
 The notes float within the dsh application window through the existing `shell.overlay` slot. They do not create separate operating-system windows.
 
 An entry saved by the previous single-note version is migrated into the first note on load; its text and frame are preserved.
+
+Saved colors other than the original default `#1f2937` are kept as custom colors. The original default switches to the theme color.
 
 ## Build and test
 

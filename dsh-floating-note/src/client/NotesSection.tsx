@@ -57,13 +57,17 @@ export function NotesSection({ useNote, actions, t }: Props) {
         </div>
       </div>
       <div className="dsh-floating-note-settings__row">
+        <span className="dsh-floating-note-settings__label">{t('followThemeColor')}</span>
+        <Switch checked={state.colorMode === 'theme'} label={t('followThemeColor')} onChange={actions.setFollowThemeColor} />
+      </div>
+      {state.colorMode === 'custom' && <div className="dsh-floating-note-settings__row">
         <label className="dsh-floating-note-settings__label" htmlFor="dsh-floating-note-color">{t('textColor')}</label>
         <div className="dsh-floating-note-settings__control">
           <input id="dsh-floating-note-color" type="color" value={state.color}
             onChange={(event) => { actions.setColor(event.target.value) }} />
           <span className="dsh-floating-note-settings__value">{state.color}</span>
         </div>
-      </div>
+      </div>}
       <div className="dsh-floating-note-settings__row">
         <label className="dsh-floating-note-settings__label" htmlFor="dsh-floating-note-opacity">{t('opacity')}</label>
         <div className="dsh-floating-note-settings__control">

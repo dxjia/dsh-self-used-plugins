@@ -16,7 +16,8 @@ const CSS = `
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-alias-bg-layer-1);
-  box-shadow: 0 14px 38px rgb(0 0 0 / 22%);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 14px 38px var(--dsw-alias-bg-mask-1);
 }
 .dsh-floating-note__header {
   display: flex;
@@ -26,6 +27,7 @@ const CSS = `
   min-height: 36px;
   padding: 4px 8px 4px 16px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-secondary);
   cursor: grab;
   user-select: none;
@@ -72,7 +74,7 @@ const CSS = `
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--dsh-floating-note-color);
+  color: var(--dsh-floating-note-color, inherit);
   font-family: var(--dsh-floating-note-font-family);
   font-size: var(--dsh-floating-note-font-size);
   line-height: 1.5;

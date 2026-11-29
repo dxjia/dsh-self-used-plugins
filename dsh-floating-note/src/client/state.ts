@@ -19,6 +19,7 @@ export interface NoteState {
   enabled: boolean
   fontSize: number
   fontFamily: string
+  colorMode: 'theme' | 'custom'
   color: string
   opacity: number
   notes: NoteWindow[]
@@ -35,6 +36,7 @@ export interface NoteActions {
   raiseNote(id: string): void
   setFontSize(fontSize: number): void
   setFontFamily(fontFamily: string): void
+  setFollowThemeColor(follow: boolean): void
   setColor(color: string): void
   setOpacity(opacity: number): void
 }
@@ -59,6 +61,8 @@ const DEFAULT_HEIGHT = 360
 /** Gap between a new note and the note it cascades from, so neither hides the other. */
 const CASCADE_STEP = 28
 const DEFAULT_TOP = 72
+const DEFAULT_CUSTOM_COLOR = '#1f2937'
+const HEX_COLOR = /^#[\da-f]{6}$/iu
 
 function defaultLeft(): number {
   return typeof window === 'undefined' ? 24 : Math.max(24, window.innerWidth - 380)
@@ -70,7 +74,8 @@ export function defaultNoteState(): NoteState {
     enabled: false,
     fontSize: 16,
     fontFamily: 'system-ui',
-    color: '#1f2937',
+    colorMode: 'theme',
+    color: DEFAULT_CUSTOM_COLOR,
     opacity: 0.94,
     notes: [],
   }
@@ -161,13 +166,18 @@ export function normalizeNoteState(value: unknown): NoteState {
   const defaults = defaultNoteState()
   if (typeof value !== 'object' || value === null) return defaults
   const candidate = value as Record<string, unknown>
+  const color = typeof candidate.color === 'string' && HEX_COLOR.test(candidate.color)
+    ? candidate.color : defaults.color
+  // Older entries stored the original fixed default even when no color was chosen.
+  const colorMode = candidate.colorMode === 'custom' || candidate.colorMode === 'theme'
+    ? candidate.colorMode : color.toLowerCase() === DEFAULT_CUSTOM_COLOR ? 'theme' : 'custom'
   return {
     enabled: typeof candidate.enabled === 'boolean' ? candidate.enabled : defaults.enabled,
     fontSize: finiteNumber(candidate.fontSize, defaults.fontSize, 12, 32),
     fontFamily: typeof candidate.fontFamily === 'string' && candidate.fontFamily !== ''
       ? candidate.fontFamily : defaults.fontFamily,
-    color: typeof candidate.color === 'string' && /^#[\da-f]{6}$/iu.test(candidate.color)
-      ? candidate.color : defaults.color,
+    colorMode,
+    color,
     opacity: finiteNumber(candidate.opacity, defaults.opacity, 0.4, 1),
     notes: normalizeNotes(candidate),
   }
@@ -228,7 +238,8 @@ export function createNoteState(): { store: SnapshotStore<NoteState>; actions: N
     }),
     setFontSize: fontSize => store.update(state => { state.fontSize = Math.min(32, Math.max(12, fontSize)) }),
     setFontFamily: fontFamily => store.update(state => { state.fontFamily = fontFamily }),
-    setColor: color => store.update(state => { if (/^#[\da-f]{6}$/iu.test(color)) state.color = color }),
+    setFollowThemeColor: follow => store.update(state => { state.colorMode = follow ? 'theme' : 'custom' }),
+    setColor: color => store.update(state => { if (HEX_COLOR.test(color)) state.color = color }),
     setOpacity: opacity => store.update(state => { state.opacity = Math.min(1, Math.max(0.4, opacity)) }),
   }
   return { store, actions }

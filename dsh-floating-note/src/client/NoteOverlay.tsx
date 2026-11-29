@@ -4,8 +4,12 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import { MAX_NOTES, noteNumber, type NoteActions, type NoteInjected, type NoteState, type NoteWindow } from './state.ts'
 
 type Props = PropsRuntime<'shell.overlay'> & PropsLocale<'floatingNote'> & InjectFace<NoteInjected>
-type Appearance = Pick<NoteState, 'fontSize' | 'fontFamily' | 'color' | 'opacity'>
-type NoteStyle = CSSProperties & Record<'--dsh-floating-note-color' | '--dsh-floating-note-font-family' | '--dsh-floating-note-font-size', string>
+type Appearance = Pick<NoteState, 'fontSize' | 'fontFamily' | 'colorMode' | 'color' | 'opacity'>
+type NoteStyle = CSSProperties & {
+  '--dsh-floating-note-color'?: string
+  '--dsh-floating-note-font-family': string
+  '--dsh-floating-note-font-size': string
+}
 
 interface WindowProps {
   note: NoteWindow
@@ -63,7 +67,7 @@ function NoteWindowView({ note, appearance, actions, t, atLimit }: WindowProps) 
     width: note.width,
     height: note.height,
     opacity: appearance.opacity,
-    '--dsh-floating-note-color': appearance.color,
+    ...(appearance.colorMode === 'custom' && { '--dsh-floating-note-color': appearance.color }),
     '--dsh-floating-note-font-family': appearance.fontFamily,
     '--dsh-floating-note-font-size': `${appearance.fontSize}px`,
   }
