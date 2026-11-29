@@ -1,0 +1,59 @@
+dsh-genui-metered/package.json
+  s_1133d5081b0b1b::t_beebd4b7da9002 113
+dsh-genui-metered/DESIGN.md
+  s_1133d5081b0b1b::t_a2b0cac336de15 552,554,556-560
+dsh-genui-metered/tsdown.config.ts
+  s_1133d5081b0b1b::t_140af85cb6ed44 49
+  s_1133d5081b0b1b::t_3d06a1e5912d64 50,54
+  s_1133d5081b0b1b::t_8fe26237e5ad2d 44-48,51-53,55-68
+dsh-genui-metered/src/client/locales.ts
+  s_1133d5081b0b1b::t_85dc6426a73d05 37-42,98-103
+dsh-genui-metered/src/client/meta.ts
+  s_1133d5081b0b1b::t_9cc2f782742ba7 10-11,27,29
+dsh-genui-metered/src/client/GenuiCardSurface.tsx
+  s_1133d5081b0b1b::t_0eb87a9750f006 1,8,51-60,70-75,77,79,84-86,102,114-122,126-162,164,167-169,171-195,238
+  s_1133d5081b0b1b::t_14fd3965900a07 170,242
+dsh-genui-metered/src/client/export.ts
+  s_1133d5081b0b1b::t_ea63ba3b43d91e 1,3-108
+  s_1133d5081b0b1b::t_b3575964e73a15 2,109
+dsh-genui-metered/src/client/styles.ts
+  s_1133d5081b0b1b::t_4ab38111d50a6a 45-49
+  s_1133d5081b0b1b::t_70f9a21bcdb669 50-51
+dsh-genui-metered/tests/zoom.spec.tsx
+  s_1133d5081b0b1b::t_2d8b498eaee32b 22
+  s_1133d5081b0b1b::t_8cd7e6572b2744 3
+  s_1133d5081b0b1b::t_27b9346c432e12 11-21,23-36,55
+dsh-genui-metered/src/tool.ts
+  s_1133d5081b0b1b::t_777c3cfc44a26b 59,65,79
+dsh-genui-metered/tests/export.spec.ts
+  s_1133d5081b0b1b::t_c1c25ae1acdcd4 1-17,27-42,44-51,53-85
+  s_1133d5081b0b1b::t_0c8f151a207957 18-26,43,52,86
+dsh-genui-metered/pnpm-lock.yaml
+  s_1133d5081b0b1b::t_66ac32f5508148 123-125,1435-1437,3381-3382
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.10",
+  "base_commit_sha": "77129f0e3df401fd5f8b6c7c39cfcc943944e223",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4.1-flash":{"additions":445,"deletions":37}},
+        "stats_total_additions": 445,
+        "stats_total_deletions": 37
+      }
+    }
+  }
+}
