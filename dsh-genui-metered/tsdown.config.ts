@@ -5,7 +5,7 @@ import { defineConfig, Rolldown, type TsdownPlugin, type UserConfig } from 'tsdo
 const NODE_STUB = join(import.meta.dirname, 'src/client/chart/node-stub.ts')
 const VEGA_CANVAS_BROWSER = join(import.meta.dirname, 'node_modules/.pnpm/vega-canvas@2.0.0/node_modules/vega-canvas/build/vega-canvas.browser.js')
 
-const PACKAGE_ID = 'dsh-a2ui-genui'
+const PACKAGE_ID = 'dsh-genui-metered'
 
 /**
  * zod version split: the plugin's own code and dsh-typert-protocol use zod 4

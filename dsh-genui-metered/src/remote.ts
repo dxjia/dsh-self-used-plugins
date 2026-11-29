@@ -7,7 +7,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { DfxSummary } from './dfx.ts'
 
 /** Npm identity used by both Typert faces. */
-export const REMOTE_PACKAGE = 'dsh-a2ui-genui'
+export const REMOTE_PACKAGE = 'dsh-genui-metered'
 
 /** One renderer action forwarded from a rendered surface. */
 export interface GenuiActionPayload {
@@ -106,26 +106,26 @@ export const genuiRemote = createTypertRemoteInfo({
       invocation: { kind: 'direct' },
       parameters: [
         sessionParameter,
-        parameter('payload', actionPayloadSchema, 'dsh-a2ui-genui#GenuiActionPayload', {
+        parameter('payload', actionPayloadSchema, 'dsh-genui-metered#GenuiActionPayload', {
           wire: 'payload',
           source: 'json',
           description: 'The renderer action with its bound context.',
         }),
       ],
       cancellation: { parameter: 'signal' },
-      result: codec(actionResultSchema, 'dsh-a2ui-genui#GenuiActionResult'),
+      result: codec(actionResultSchema, 'dsh-genui-metered#GenuiActionResult'),
     },
     'genui/dfxSummary': {
       service: 'genui',
       description: 'Read the genui token and round-trip DFX summary of one session.',
       invocation: { kind: 'direct' },
       parameters: [
-        parameter('sessionId', z.string().min(1), 'dsh-a2ui-genui#DfxSummary:sessionId', {
+        parameter('sessionId', z.string().min(1), 'dsh-genui-metered#DfxSummary:sessionId', {
           wire: 'sessionId', source: 'json', description: 'Session whose DFX records are summarized.',
         }),
       ],
       cancellation: { parameter: 'signal' },
-      result: codec(dfxSummarySchema, 'dsh-a2ui-genui#DfxSummary'),
+      result: codec(dfxSummarySchema, 'dsh-genui-metered#DfxSummary'),
     },
     'genui/dfxSessions': {
       service: 'genui',
@@ -133,7 +133,7 @@ export const genuiRemote = createTypertRemoteInfo({
       invocation: { kind: 'direct' },
       parameters: [],
       cancellation: { parameter: 'signal' },
-      result: codec(z.array(z.string()), 'dsh-a2ui-genui#DfxSessions'),
+      result: codec(z.array(z.string()), 'dsh-genui-metered#DfxSessions'),
     },
   },
 }, z)

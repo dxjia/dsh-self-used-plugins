@@ -1,5 +1,5 @@
 {
-  "name": "dsh-a2ui-genui",
+  "name": "dsh-genui-metered",
   "version": "0.1.0",
   "description": "On-demand A2UI generative UI views inline in DeepSeek Harness conversations, with token/round-trip DFX accounting",
   "type": "module",
@@ -126,6 +126,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dxjia/dsh-self-used-plugins.git",
-    "directory": "dsh-a2ui-genui"
+    "directory": "dsh-genui-metered"
   }
 }

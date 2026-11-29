@@ -28,10 +28,10 @@ interface MetricProps {
 
 function Metric({ label, value, hint, emphasis }: MetricProps) {
   return (
-    <div className={emphasis ? 'dsh-a2ui-genui-dfx__metric dsh-a2ui-genui-dfx__metric--accent' : 'dsh-a2ui-genui-dfx__metric'}>
-      <div className="dsh-a2ui-genui-dfx__metric-label">{label}</div>
-      <div className="dsh-a2ui-genui-dfx__metric-value">{value}</div>
-      <div className="dsh-a2ui-genui-dfx__metric-hint">{hint}</div>
+    <div className={emphasis ? 'dsh-genui-metered-dfx__metric dsh-genui-metered-dfx__metric--accent' : 'dsh-genui-metered-dfx__metric'}>
+      <div className="dsh-genui-metered-dfx__metric-label">{label}</div>
+      <div className="dsh-genui-metered-dfx__metric-value">{value}</div>
+      <div className="dsh-genui-metered-dfx__metric-hint">{hint}</div>
     </div>
   )
 }
@@ -94,40 +94,40 @@ export function DfxPanel(props: Props) {
   }
   const labelFor = (id: string): string => byId[id as SessionId]?.displayTitle ?? id
   return (
-    <div className="dsh-a2ui-genui-dfx">
-      <p className="dsh-a2ui-genui-note">{t('dfxDescription')}</p>
-      <div className="dsh-a2ui-genui-dfx__picker">
+    <div className="dsh-genui-metered-dfx">
+      <p className="dsh-genui-metered-note">{t('dfxDescription')}</p>
+      <div className="dsh-genui-metered-dfx__picker">
         <input
-          className="dsh-a2ui-genui-dfx__search"
+          className="dsh-genui-metered-dfx__search"
           type="search"
           value={query}
           placeholder={t('dfxSearch')}
           onChange={event => { setQuery(event.target.value) }}
         />
         <select
-          className="dsh-a2ui-genui-dfx__select"
+          className="dsh-genui-metered-dfx__select"
           value={selected}
           onChange={event => { setSelected(event.target.value) }}
         >
           {options.map(id => <option key={id} value={id}>{labelFor(id)}</option>)}
         </select>
-        <span className="dsh-a2ui-genui-note">{t('dfxSessionCount', { shown: String(options.length), total: String(sessions.length) })}</span>
+        <span className="dsh-genui-metered-note">{t('dfxSessionCount', { shown: String(options.length), total: String(sessions.length) })}</span>
       </div>
-      {selected !== '' && <p className="dsh-a2ui-genui-note">{t('dfxSessionId')}: {selected}</p>}
-      {error !== undefined && <p className="dsh-a2ui-genui-note">{error}</p>}
-      {sessions.length === 0 && <p className="dsh-a2ui-genui-note">{t('dfxEmpty')}</p>}
+      {selected !== '' && <p className="dsh-genui-metered-note">{t('dfxSessionId')}: {selected}</p>}
+      {error !== undefined && <p className="dsh-genui-metered-note">{error}</p>}
+      {sessions.length === 0 && <p className="dsh-genui-metered-note">{t('dfxEmpty')}</p>}
       {summary !== undefined && (
         <>
-          <div className="dsh-a2ui-genui-dfx__section">{t('dfxIncrementTitle')}</div>
-          <p className="dsh-a2ui-genui-note">{t('dfxIncrementHint')}</p>
-          <div className="dsh-a2ui-genui-dfx__grid">
+          <div className="dsh-genui-metered-dfx__section">{t('dfxIncrementTitle')}</div>
+          <p className="dsh-genui-metered-note">{t('dfxIncrementHint')}</p>
+          <div className="dsh-genui-metered-dfx__grid">
             <Metric emphasis label={t('dfxExtraInput')} value={summary.estimated.extraInput} hint={t('dfxHintExtraInput')} />
             <Metric emphasis label={t('dfxExtraOutput')} value={summary.estimated.extraOutput} hint={t('dfxHintExtraOutput')} />
             <Metric emphasis label={t('dfxExtraSteps')} value={summary.extraSteps} hint={t('dfxHintExtraSteps')} />
             <Metric emphasis label={t('dfxActionTurns')} value={summary.actionFollowups + summary.actionSteers} hint={t('dfxHintActions')} />
           </div>
-          <div className="dsh-a2ui-genui-dfx__section">{t('dfxBreakdownTitle')}</div>
-          <div className="dsh-a2ui-genui-dfx__rows">
+          <div className="dsh-genui-metered-dfx__section">{t('dfxBreakdownTitle')}</div>
+          <div className="dsh-genui-metered-dfx__rows">
             <div><span>{t('dfxResident')}</span><span>{summary.estimated.residentPerStep} tok/step × {summary.steps}</span></div>
             <div><span>{t('dfxSkillBody')}</span><span>{summary.estimated.skillBody} tok × {summary.skillLoads}</span></div>
             <div><span>{t('dfxDsl')}</span><span>{summary.estimated.dslOutput} tok</span></div>
@@ -135,9 +135,9 @@ export function DfxPanel(props: Props) {
             <div><span>{t('dfxActionMessages')}</span><span>{summary.estimated.actionMessages} tok</span></div>
             <div><span>{t('dfxFailures')}</span><span>{summary.validationFailures}</span></div>
           </div>
-          <div className="dsh-a2ui-genui-dfx__section dsh-a2ui-genui-dfx__section--muted">{t('dfxMeasuredTitle')}</div>
-          <p className="dsh-a2ui-genui-note">{t('dfxMeasuredHint')}</p>
-          <div className="dsh-a2ui-genui-dfx__rows dsh-a2ui-genui-dfx__rows--muted">
+          <div className="dsh-genui-metered-dfx__section dsh-genui-metered-dfx__section--muted">{t('dfxMeasuredTitle')}</div>
+          <p className="dsh-genui-metered-note">{t('dfxMeasuredHint')}</p>
+          <div className="dsh-genui-metered-dfx__rows dsh-genui-metered-dfx__rows--muted">
             <div><span>{t('dfxInput')}</span><span>{summary.measured.inputTokens}</span></div>
             <div><span>{t('dfxOutput')}</span><span>{summary.measured.outputTokens}</span></div>
             <div><span>{t('dfxCacheRead')}</span><span>{summary.measured.cacheReadTokens}</span></div>
@@ -146,7 +146,7 @@ export function DfxPanel(props: Props) {
             <div><span>{t('dfxSteps')}</span><span>{summary.steps}</span></div>
             <div><span>{t('dfxMissingUsage')}</span><span>{summary.measured.stepsMissingUsage}</span></div>
           </div>
-          <button type="button" className="dsh-a2ui-genui-dfx__export" onClick={exportJson}>{t('dfxExport')}</button>
+          <button type="button" className="dsh-genui-metered-dfx__export" onClick={exportJson}>{t('dfxExport')}</button>
         </>
       )}
     </div>

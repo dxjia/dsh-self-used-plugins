@@ -24,7 +24,7 @@ class SurfaceBoundary extends Component<{ readonly children: ReactNode; readonly
   }
   override render(): ReactNode {
     if (!this.state.failed) return this.props.children
-    return (<>{this.props.fallback}<div className="dsh-a2ui-genui-note">{this.state.message}</div></>)
+    return (<>{this.props.fallback}<div className="dsh-genui-metered-note">{this.state.message}</div></>)
   }
 }
 
@@ -93,36 +93,36 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
   const compact = consumed && !expanded && !zoomed
   const clamped = tall && !expanded && !compact
   return (
-    <div className="dsh-a2ui-genui-card">
-      <div className="dsh-a2ui-genui-card__header">
-        {meta.title !== null && <div className="dsh-a2ui-genui-card__title">{meta.title}</div>}
-        <button type="button" className="dsh-a2ui-genui-card__zoom" aria-label={t('zoomIn')} title={t('zoomIn')} onClick={() => { setZoomed(true) }}>
+    <div className="dsh-genui-metered-card">
+      <div className="dsh-genui-metered-card__header">
+        {meta.title !== null && <div className="dsh-genui-metered-card__title">{meta.title}</div>}
+        <button type="button" className="dsh-genui-metered-card__zoom" aria-label={t('zoomIn')} title={t('zoomIn')} onClick={() => { setZoomed(true) }}>
           <MaximizeIcon />
         </button>
       </div>
-      {!compact && !zoomed && <div className="dsh-a2ui-genui-card__surface" style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
+      {!compact && !zoomed && <div className="dsh-genui-metered-card__surface" style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
         <div ref={contentRef}>
-          <SurfaceBoundary fallback={<div className="dsh-a2ui-genui-row">{t('malformed')}</div>}>
-            <Suspense fallback={<div className="dsh-a2ui-genui-row">{t('rendering')}</div>}>
+          <SurfaceBoundary fallback={<div className="dsh-genui-metered-row">{t('malformed')}</div>}>
+            <Suspense fallback={<div className="dsh-genui-metered-row">{t('rendering')}</div>}>
               <LazySurfaceHost meta={meta} onAction={onAction} />
             </Suspense>
           </SurfaceBoundary>
         </div>
-        {clamped && <div className="dsh-a2ui-genui-card__fade" />}
+        {clamped && <div className="dsh-genui-metered-card__fade" />}
       </div>}
-      {compact && <div className="dsh-a2ui-genui-row">{t('cardConsumed')}</div>}
+      {compact && <div className="dsh-genui-metered-row">{t('cardConsumed')}</div>}
       {zoomed && createPortal(
-        <div className="dsh-a2ui-genui-zoom" onClick={() => { setZoomed(false) }}>
-          <div className="dsh-a2ui-genui-zoom__panel" onClick={event => { event.stopPropagation() }} role="dialog" aria-modal="true">
-            <div className="dsh-a2ui-genui-zoom__head">
-              <span className="dsh-a2ui-genui-zoom__title">{meta.title ?? ''}</span>
-              <button type="button" className="dsh-a2ui-genui-zoom__close" aria-label={t('zoomClose')} onClick={() => { setZoomed(false) }}>
+        <div className="dsh-genui-metered-zoom" onClick={() => { setZoomed(false) }}>
+          <div className="dsh-genui-metered-zoom__panel" onClick={event => { event.stopPropagation() }} role="dialog" aria-modal="true">
+            <div className="dsh-genui-metered-zoom__head">
+              <span className="dsh-genui-metered-zoom__title">{meta.title ?? ''}</span>
+              <button type="button" className="dsh-genui-metered-zoom__close" aria-label={t('zoomClose')} onClick={() => { setZoomed(false) }}>
                 <CloseIcon />
               </button>
             </div>
-            <div className="dsh-a2ui-genui-zoom__body">
-              <SurfaceBoundary fallback={<div className="dsh-a2ui-genui-row">{t('malformed')}</div>}>
-                <Suspense fallback={<div className="dsh-a2ui-genui-row">{t('rendering')}</div>}>
+            <div className="dsh-genui-metered-zoom__body">
+              <SurfaceBoundary fallback={<div className="dsh-genui-metered-row">{t('malformed')}</div>}>
+                <Suspense fallback={<div className="dsh-genui-metered-row">{t('rendering')}</div>}>
                   <LazySurfaceHost meta={meta} onAction={onAction} />
                 </Suspense>
               </SurfaceBoundary>
@@ -134,14 +134,14 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
       {(tall || consumed) && !zoomed && (
         <button
           type="button"
-          className="dsh-a2ui-genui-card__toggle"
+          className="dsh-genui-metered-card__toggle"
           aria-expanded={expanded}
           onClick={() => { setExpanded(previous => !previous) }}
         >
           {compact ? t('cardReopen') : expanded ? t('collapseCard') : t('expandCard')}
         </button>
       )}
-      {note !== undefined && <div className="dsh-a2ui-genui-note">{note}</div>}
+      {note !== undefined && <div className="dsh-genui-metered-note">{note}</div>}
     </div>
   )
 }

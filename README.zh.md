@@ -16,7 +16,7 @@
 | [`dsh-bottom-glass`](./dsh-bottom-glass) | 为侧边栏和聊天底部增加可调的毛玻璃效果，支持持久化背景浓度、模糊和饱和度设置。 | `>=0.2.2-rc.5 <0.3.0` |
 | [`dsh-git-branch`](./dsh-git-branch) | 当前会话工作目录位于 Git 仓库时，在底部统计栏显示当前分支，支持列出本地分支并在工作区干净时切换。 | `>=0.2.2-rc.5 <0.3.0` |
 | [`dsh-floating-note`](./dsh-floating-note) | 增加至多五个持久化悬浮便签，各自独立保存内容，并在一级设置页中调节文字大小、字体、颜色和透明度。 | `>=0.2.2-rc.5 <0.3.0` |
-| [`dsh-a2ui-genui`](./dsh-a2ui-genui) | 会话中按需混入 A2UI 生成式 UI 卡片（文本+UI 混合），并计量额外 token 与交互轮次（DFX）。 | `>=0.2.2-rc.5 <0.3.0` |
+| [`dsh-genui-metered`](./dsh-genui-metered) | 会话中按需混入 A2UI 生成式 UI 卡片（文本+UI 混合），并计量额外 token 与交互轮次（DFX）。 | `>=0.2.2-rc.5 <0.3.0` |
 
 DSH 插件 API 仍处于预稳定阶段。升级 Harness 后，请查看各插件 README，并重新运行对应测试。
 
@@ -31,7 +31,7 @@ dsh plugin --profile desktop add ./dsh-session-quick-switch
 dsh plugin --profile desktop add ./dsh-bottom-glass
 dsh plugin --profile desktop add ./dsh-git-branch
 dsh plugin --profile desktop add ./dsh-floating-note
-dsh plugin --profile desktop add ./dsh-a2ui-genui
+dsh plugin --profile desktop add ./dsh-genui-metered
 ```
 
 Web profile 将 `desktop` 替换为 `web` 即可。
@@ -45,7 +45,7 @@ dsh plugin --profile desktop remove dsh-session-quick-switch
 dsh plugin --profile desktop remove dsh-bottom-glass
 dsh plugin --profile desktop remove dsh-git-branch
 dsh plugin --profile desktop remove dsh-floating-note
-dsh plugin --profile desktop remove dsh-a2ui-genui
+dsh plugin --profile desktop remove dsh-genui-metered
 ```
 
 ## 开发
@@ -74,7 +74,7 @@ lib/
 ```text
 dsh-self-used-plugins/
 ├── dsh-bottom-glass/
-├── dsh-a2ui-genui/
+├── dsh-genui-metered/
 ├── dsh-floating-note/
 ├── dsh-git-branch/
 ├── dsh-terminal-appearance/

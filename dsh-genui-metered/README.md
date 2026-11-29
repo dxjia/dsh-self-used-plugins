@@ -1,4 +1,4 @@
-# dsh-a2ui-genui
+# dsh-genui-metered
 
 On-demand A2UI generative UI for DeepSeek Harness: the model answers in prose as usual and, only when a visual or interactive view materially helps, calls `genui_render` to place an interactive card inline in the conversation. Most answers stay plain text. Includes first-class DFX accounting of the extra tokens and AI round trips that genui introduces.
 
@@ -16,16 +16,16 @@ Design rationale: [DESIGN.md](./DESIGN.md). DSH compatibility: `>=0.2.2-rc.5 <0.
 From this repository root (build once, then add):
 
 ```sh
-cd dsh-a2ui-genui
+cd dsh-genui-metered
 pnpm install
 pnpm build
-dsh plugin --profile web add ./dsh-a2ui-genui
+dsh plugin --profile web add ./dsh-genui-metered
 ```
 
 Restart DSH. Prebuilt tarball (offline, zero dependency resolution at install time):
 
 ```sh
-dsh plugin --profile web add ./dsh-a2ui-genui-0.1.0.tgz
+dsh plugin --profile web add ./dsh-genui-metered-0.1.0.tgz
 ```
 
 The built package is self-contained: all A2UI runtime code is inlined into `lib/`; the only runtime dependencies are `zod`/`zod4` (Typert protocol requirement, same precedent as dsh-git-branch) and services the profile already provides. No A2UI repository, Python, MCP server, or runtime network access is needed.

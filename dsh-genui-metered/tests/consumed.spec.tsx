@@ -19,7 +19,7 @@ describe('consumed card', () => {
     })
     expect(container.innerHTML).toContain('cardConsumed')
     expect(container.innerHTML).toContain('cardReopen')
-    expect(container.innerHTML).not.toContain('dsh-a2ui-genui-card__surface')
+    expect(container.innerHTML).not.toContain('dsh-genui-metered-card__surface')
     await act(async () => { root.unmount() })
     container.remove()
   })

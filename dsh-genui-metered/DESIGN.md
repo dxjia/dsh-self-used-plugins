@@ -1,8 +1,8 @@
-# dsh-a2ui-genui 设计文档
+# dsh-genui-metered 设计文档
 
 > 为 DeepSeek Harness（DSH）集成 A2UI generative UI 能力的独立插件设计。
 > 状态：**设计稿（未实现）**。目标 harness 版本：`0.2.2-rc.5`（`engines.dsh: >=0.2.2-rc.5 <0.3.0`）。
-> 约束：不修改 `code/deepseek-harness` 任何源码；插件全部落在本仓 `dsh-a2ui-genui/` 目录。
+> 约束：不修改 `code/deepseek-harness` 任何源码；插件全部落在本仓 `dsh-genui-metered/` 目录。
 
 ---
 
@@ -11,7 +11,7 @@
 ### 1.1 目标
 
 - **按需混合回答**：AI 在会话中自行判断何时用 UI 视图辅助回答（表单、对比表、仪表盘、状态卡片、图表、可交互选择器等），**绝大多数回答仍是纯文本**；UI 以"内联卡片"形式出现在消息流中工具调用的位置，前后仍是正常散文。
-- **独立插件**：一个 npm 包 + `cordis.patch.yml`，经 `dsh plugin --profile web add ./dsh-a2ui-genui` 安装，server/client 双入口，不改 harness。
+- **独立插件**：一个 npm 包 + `cordis.patch.yml`，经 `dsh plugin --profile web add ./dsh-genui-metered` 安装，server/client 双入口，不改 harness。
 - **可交互**：UI 上的按钮/表单动作可回传会话，驱动下一轮模型回答（可配置 新turn / 插话 / 仅本地）。
 - **DFX 一等公民**：精确计量并可视化 genui 引入的**额外输入/输出 token**与**额外 AI 交互轮次**，区分"实测（adapter usage）"与"估算（tokenMeter 启发式）"，支持离线重放与 A/B 对照。
 
@@ -217,9 +217,9 @@ Web 卡片完全由持久化的 `tool/call.arguments` + `tool/result.meta` 派�
 ## 5. 插件工程结构
 
 ```text
-dsh-a2ui-genui/
+dsh-genui-metered/
 ├── package.json            # engines.dsh、dsh.bundle.patch、dsh.client{inject,platform:web}
-├── cordis.patch.yml        # - insert: [{id: a2ui-genui, name: dsh-a2ui-genui, config: {...}}]
+├── cordis.patch.yml        # - insert: [{id: a2ui-genui, name: dsh-genui-metered, config: {...}}]
 ├── tsdown.config.ts        # 双产物：lib/index.js(ESM,node) + lib/client.js(CJS,browser,模块工厂 banner)
 ├── tsconfig.json
 ├── DESIGN.md               # 本文档
@@ -253,11 +253,11 @@ package.json 关键点（沿用插件仓先例）：
 - `dsh.client.inject`：`@deepseek-ai/dsh-client-locale`、`-store`、`-ui-slots`、`-ui-primitives`、`-ui-settings`、`-ui-tool`、`-ui-renderer`（信息性边）；`platform: 'web'`。
 - **零运行时依赖**：全部第三方库（`@a2ui/agent`、`@a2ui/web_core`、`@a2ui/react`、`@a2ui/markdown-it`、antlr4ng、zod 等）放 devDependencies，构建期内联进产物（§5.1）；react 18.3、cordis、dsh-client-* 共享库按 baseline external，由 GUI/profile 提供。
 - peerDependencies：`@deepseek-ai/cordis ^4.1.0`。
-- 安装：`dsh plugin --profile web add ./dsh-a2ui-genui` → 重启 DSH；`dsh --profile web --dump-config` 验证层叠。
+- 安装：`dsh plugin --profile web add ./dsh-genui-metered` → 重启 DSH；`dsh --profile web --dump-config` 验证层叠。
 
 ### 5.1 自闭环打包：零运行时依赖（用户无需单独安装任何 A2UI 依赖）
 
-**问题**：`dsh plugin add ./dsh-a2ui-genui` 对本地目录走 pnpm `link:` 协议（`packages/boot/plugin-manager/src/install-spec.ts`），而 `link:` **不会**为被链接包安装其 `dependencies`。若把 `@a2ui/*` 声明为运行时依赖，用户必须先在插件目录手动 `pnpm install`——违背自闭环。
+**问题**：`dsh plugin add ./dsh-genui-metered` 对本地目录走 pnpm `link:` 协议（`packages/boot/plugin-manager/src/install-spec.ts`），而 `link:` **不会**为被链接包安装其 `dependencies`。若把 `@a2ui/*` 声明为运行时依赖，用户必须先在插件目录手动 `pnpm install`——违背自闭环。
 
 **策略**：沿用插件仓先例（`dsh-floating-note/tsdown.config.ts`：host 侧 `neverBundle: ['@deepseek-ai/cordis']`，其余全内联），把一切第三方运行时**构建期内联**，产物零依赖：
 
@@ -273,9 +273,9 @@ package.json 关键点（沿用插件仓先例）：
 
 **安装体验**（三种分发形态，均无 A2UI 专属步骤）：
 
-1. **源码仓安装**（本仓约定）：`cd dsh-a2ui-genui && pnpm install && pnpm build`（标准插件构建，devDeps 从 npm 自动拉取，无需 A2UI 仓）→ `dsh plugin --profile web add ./dsh-a2ui-genui` → 重启。
-2. **预构建 tarball**（推荐分发）：维护者 `npm pack`（`files` 含 `lib/`）→ 用户 `dsh plugin --profile web add ./dsh-a2ui-genui-0.1.0.tgz` → 重启。**安装期零网络、零依赖解析**。
-3. **npm registry**（若发布）：`dsh plugin --profile web add dsh-a2ui-genui`（install-spec 支持 registry 名）。
+1. **源码仓安装**（本仓约定）：`cd dsh-genui-metered && pnpm install && pnpm build`（标准插件构建，devDeps 从 npm 自动拉取，无需 A2UI 仓）→ `dsh plugin --profile web add ./dsh-genui-metered` → 重启。
+2. **预构建 tarball**（推荐分发）：维护者 `npm pack`（`files` 含 `lib/`）→ 用户 `dsh plugin --profile web add ./dsh-genui-metered-0.1.0.tgz` → 重启。**安装期零网络、零依赖解析**。
+3. **npm registry**（若发布）：`dsh plugin --profile web add dsh-genui-metered`（install-spec 支持 registry 名）。
 
 **代价与门禁**：
 
@@ -462,7 +462,7 @@ M0–M3 已实现于本目录，`pnpm build / typecheck / test` 全绿（21 项�
 - 编译管线 Node 实测：Express → v1.0 wire JSON（createSurface 扁平组件表），错误路径 `A2uiCompilationValidationError` → `GENUI_INVALID_SPEC` 有界诊断。
 - 预算门禁测试：常驻 ≤500 est tok；skill body 3k–8k est tok。
 - bundle 外部依赖面：client 仅 require react/react-jsx-runtime/zod（shell 基线）+ 自有懒 chunk；host 仅 import @deepseek-ai/*（profile 运行时）+ zod4 + node 内置。
-- 安装：`~/.dsh/profiles/web/package.json` 含 `dsh-a2ui-genui: link:...` 与 bundles 行。
+- 安装：`~/.dsh/profiles/web/package.json` 含 `dsh-genui-metered: link:...` 与 bundles 行。
 
 ### 重启后验收清单（用户执行）
 

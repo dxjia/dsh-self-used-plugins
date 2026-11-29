@@ -33,7 +33,7 @@ async function materializeBundle() {
     }
     ;(require as unknown as { async: (spec: string) => Promise<unknown> }).async = async (spec: string) => {
       const fileName = spec.slice(2)
-      const id = 'dsh-a2ui-genui/' + fileName
+      const id = 'dsh-genui-metered/' + fileName
       if (!registrations.has(id)) {
         const code = readFileSync(join(LIB, fileName), 'utf8')
         new Function(code)()
@@ -46,7 +46,7 @@ async function materializeBundle() {
     return require
   }
   new Function(readFileSync(join(LIB, 'client.js'), 'utf8'))()
-  const entry = registrations.get('dsh-a2ui-genui')
+  const entry = registrations.get('dsh-genui-metered')
   if (!entry) throw new Error('simulation: entry not registered')
   return entry.factory(makeRequire()) as { apply: (ctx: unknown) => Promise<unknown> }
 }

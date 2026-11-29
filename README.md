@@ -16,7 +16,7 @@ This repository collects self-used DSH plugins without modifying the Harness sou
 | [`dsh-bottom-glass`](./dsh-bottom-glass) | Adds adjustable frosted glass to the sidebar and bottom chat area with persisted background, blur, and saturation settings. | `>=0.2.2-rc.5 <0.3.0` |
 | [`dsh-git-branch`](./dsh-git-branch) | Shows the current Git branch beneath the composer, lists the repository's local branches, and switches only from a clean worktree. | `>=0.2.2-rc.5 <0.3.0` |
 | [`dsh-floating-note`](./dsh-floating-note) | Adds up to five persistent floating notes with independent text, plus first-level settings for text size, font, color, and opacity. | `>=0.2.2-rc.5 <0.3.0` |
-| [`dsh-a2ui-genui`](./dsh-a2ui-genui) | On-demand A2UI generative UI cards inline in conversations (text+UI hybrid), with token and round-trip DFX accounting. | `>=0.2.2-rc.5 <0.3.0` |
+| [`dsh-genui-metered`](./dsh-genui-metered) | On-demand A2UI generative UI cards inline in conversations (text+UI hybrid), with token and round-trip DFX accounting. | `>=0.2.2-rc.5 <0.3.0` |
 
 DSH plugin APIs are still pre-stable. Review a plugin's README and rerun its tests after upgrading Harness.
 
@@ -31,7 +31,7 @@ dsh plugin --profile desktop add ./dsh-session-quick-switch
 dsh plugin --profile desktop add ./dsh-bottom-glass
 dsh plugin --profile desktop add ./dsh-git-branch
 dsh plugin --profile desktop add ./dsh-floating-note
-dsh plugin --profile desktop add ./dsh-a2ui-genui
+dsh plugin --profile desktop add ./dsh-genui-metered
 ```
 
 Use `--profile web` instead of `--profile desktop` for the Web profile.
@@ -45,7 +45,7 @@ dsh plugin --profile desktop remove dsh-session-quick-switch
 dsh plugin --profile desktop remove dsh-bottom-glass
 dsh plugin --profile desktop remove dsh-git-branch
 dsh plugin --profile desktop remove dsh-floating-note
-dsh plugin --profile desktop remove dsh-a2ui-genui
+dsh plugin --profile desktop remove dsh-genui-metered
 ```
 
 ## Development
@@ -74,7 +74,7 @@ lib/
 ```text
 dsh-self-used-plugins/
 ├── dsh-bottom-glass/
-├── dsh-a2ui-genui/
+├── dsh-genui-metered/
 ├── dsh-floating-note/
 ├── dsh-git-branch/
 ├── dsh-terminal-appearance/
