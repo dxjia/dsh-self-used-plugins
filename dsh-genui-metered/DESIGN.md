@@ -549,8 +549,12 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 红框错误 `require("./client.support.js") missed the module table` 暴露三个构建/内核问题：① 内核对该版本的**跨层动态 chunk hop** 不可靠（一层 hop 已验证、二层失败）→ 扁平化为单懒 chunk（SurfaceHost 含 renderer+实现+vega，3.87MB，首卡下载后缓存）；② rolldown 对含副作用声明的动态 chunk 在 entry 顶部发射**同步 preload require**（浏览器内核必炸）→ generateBundle hook 重写为 `void require.async(...).catch()`（chunk 为纯定义，无顺序依赖）；③ vega-loader node build 带进 fs/http/stream 等内置 require → 客户端 alias 到 node-stub（含 Readable/Writable 空类，因 node adapter 模块_scope 检查 `Stream.Readable.prototype`）。38/38 绿。
 ### 追加：图表空白真根因——vega 版本错配 + markdown 渲染器缺失（2026-11-29，用户 Console 报错）
 
-用户提供的真实 Console 报错一举定位两处：① `The compiled spec uses Vega v6, but current version is v5.33.1`（×10）——vega-embed@6.29 捆绑 vega-lite@6（产出 Vega v6 spec）却解析到 vega@5.33 运行时，vegaEmbed 解析失败导致空白；此前 jsdom 复现用的是不同依赖路径故未暴露。修复：三者对齐到 vega@6.4 + vega-lite@6.5 + vega-embed@7.4（同一代），vega-canvas@2 的 node 入口含顶层 await，alias 到 browser 入口。② `[MarkdownDirective] no markdown renderer is configured`——Text 组件 markdown 一直未被渲染，接入 `@a2ui/markdown-it` 的 renderMarkdown 经 MarkdownContext 提供。新增真实 vega 6（非 mock）编译真实卡片 spec 的回归测试，断言零版本告警。41/41 + 新增全绿。
+### 追加：卡片导出（Express / A2UI JSON / PNG）（2026-11-29）
 
-### 追加：Arena 空白最终根因——截断坐标柱条的零基线（2026-11-29，真实 Chromium 定位）
+卡片右上角新增导出菜单，三项：**Express 源文件**（`.express`，源码原文）、**A2UI JSON**（`.a2ui.json`，v1.0 wire messages）、**PNG 图片**（`.png`，2x 像素比）。保存优先用 File System Access API 的 `showSaveFilePicker`（弹出系统文件选择框），不支持时降级为下载锚点；用户取消对话框视为不导出。
 
-在报错消失后仍空白，使用本机缓存的 headless Chromium 跑真实卡片 meta，抓到 Arena SVG 根组 `transform=translate(25639,5)`、柱条路径宽度为 0。对照 vega-lite 编译产物发现 `stack offset=zero` 生成 `v_start=0`，而模型把定量轴域设为 `[1480,1530]`；柱条从 0 画到 1500，产生巨大离屏坐标，fit 后归零。修复：渲染器 decorateSpec 对定量轴显式非零域自动补 `x2/y2: { datum: 域起点 }`（正域取最小值，全负域取最大值），不改模型原 spec。真实 Chromium 复测 Arena 11/11 图形可见；新增正域/负域/含零域回归。45/45 测试绿。无需重新触发会话，记录重放即生效。
+为使 Express 可导出，`genui_render` 现在把 `args.express` 同时写入 plugin record 的 meta 和 tool result 的 presentationMeta；`GenuiMeta.express` 为可选字段，历史记录缺失时菜单项置灰并提示。
+
+PNG 由 `html-to-image` 的 `toPng` 对卡片 DOM 栅格化，导出时排除带 `data-export-skip` 的卡片操作按钮；折叠态卡片会临时展开取全量内容，截完恢复。
+
+**构建约束**：`html-to-image` 必须静态导入。动态 `import()` 会让 rolldown 抽出共享 runtime chunk，主 chunk 产生同步跨 chunk `require`，而客户端 loader 无法服务（与之前 SurfaceHost 的坑同源）。此外 rolldown 会额外抽出 `client.rolldown-runtime.js`，已由 `generateBundle` 确定性内联并删除该 chunk；构建后应校验 `grep -c 'require("\./client' lib/client.js` 为 0。

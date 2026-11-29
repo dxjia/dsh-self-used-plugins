@@ -56,12 +56,13 @@ export function applyGenuiTool(ctx: Context, limits: GenuiToolLimits, compiler: 
         type: 'text',
         text: `Rendered UI surface "${value.surfaceId}" (${String(value.componentCount)} components)${value.title !== undefined ? ` titled "${value.title}"` : ''}. It is visible to the user inline; refer to it in prose instead of repeating its content.`,
       }],
-      presentationMeta: (_args, value) => ({
+      presentationMeta: (args, value) => ({
         version: '1.0',
         surfaceId: value.surfaceId,
         catalogId: value.catalogId,
         messages: value.messages,
         title: value.title ?? null,
+        express: args.express,
       }),
     },
     async execute(args, exec) {
@@ -75,7 +76,7 @@ export function applyGenuiTool(ctx: Context, limits: GenuiToolLimits, compiler: 
           try {
             appendPluginRecord(exec.agent.session, GENUI_RECORD_TYPE, {
               callId: exec.callId,
-              meta: { version: '1.0', surfaceId: compiled.surfaceId, catalogId: compiled.catalogId, messages: messagesArray, title: args.title ?? null },
+              meta: { version: '1.0', surfaceId: compiled.surfaceId, catalogId: compiled.catalogId, messages: messagesArray, title: args.title ?? null, express: args.express },
               dslTokens: estimateContent([{ type: 'text', text: args.express }]),
             })
           } catch (error) {

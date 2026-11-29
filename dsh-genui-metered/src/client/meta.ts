@@ -7,6 +7,8 @@ export interface GenuiMeta {
   readonly catalogId: string
   readonly messages: readonly unknown[]
   readonly title: string | null
+  /** Source Express DSL the messages were compiled from; absent on pre-export records. */
+  readonly express?: string | undefined
 }
 
 /** Narrow unknown persisted meta; malformed data falls back to the text result. */
@@ -22,5 +24,6 @@ export function readGenuiMeta(meta: unknown): GenuiMeta | undefined {
     catalogId: record.catalogId,
     messages: record.messages,
     title: typeof record.title === 'string' ? record.title : null,
+    ...(typeof record.express === 'string' ? { express: record.express } : {}),
   }
 }

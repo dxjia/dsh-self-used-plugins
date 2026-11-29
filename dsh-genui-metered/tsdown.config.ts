@@ -41,6 +41,31 @@ function asyncChunkRequire(): TsdownPlugin {
   return {
     name: 'a2ui-genui-async-chunk-require',
     generateBundle(_options, bundle) {
+      // rolldown may hoist its shared helpers into a runtime chunk; the loader
+      // cannot serve a synchronous cross-chunk require, so inline it and drop
+      // the chunk instead.
+      const RUNTIME = 'client.rolldown-runtime.js'
+      const runtimeChunk = bundle[RUNTIME]
+      if (runtimeChunk !== undefined && runtimeChunk.type === 'chunk') {
+        }
+      if (runtimeChunk !== undefined && runtimeChunk.type === 'chunk') {
+        const code = runtimeChunk.code
+        const head = code.indexOf('factory: (require) => {')
+        const tail = code.lastIndexOf('return module.exports;')
+        if (head >= 0 && tail > head) {
+          const body = code.slice(head + 'factory: (require) => {'.length, tail)
+          const inlined = '(function () {' + body + ' return module.exports; })()'
+          for (const chunk of Object.values(bundle)) {
+            if (chunk.type !== 'chunk' || chunk.fileName === RUNTIME) continue
+            const needle = 'require(' + JSON.stringify('./' + RUNTIME) + ')'
+            if (!chunk.code.includes(needle)) continue
+            chunk.code = chunk.code.split(needle).join(inlined)
+          }
+          delete bundle[RUNTIME]
+        }
+      }
+      // Any remaining synchronous chunk require becomes an asynchronous one so a
+      // preload never blocks the entry factory.
       const preload = /(^|\n)([ \t]*)require\((['"])(\.\/client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js)\3\);/g
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== 'chunk') continue

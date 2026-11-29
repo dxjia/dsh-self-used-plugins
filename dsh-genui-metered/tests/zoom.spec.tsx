@@ -1,12 +1,38 @@
 // @vitest-environment jsdom
 /** Zoom affordance opens a floating enlarged dialog. */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GenuiCardSurface } from '../src/client/GenuiCardSurface.tsx'
 
 const meta = { version: '1.0', surfaceId: 's', catalogId: 'c', messages: [{ version: '1.0', createSurface: { surfaceId: 's', catalogId: 'c', components: [] } }], title: 'Demo' }
 const t = (key: string): string => key
+
+describe('export menu', () => {
+  it('opens the menu, exports JSON through the picker, and disables Express without source', async () => {
+    const { GenuiCardSurface } = await import('../src/client/GenuiCardSurface.tsx')
+    const write = vi.fn(async () => {})
+    const picker = vi.fn(async () => ({ createWritable: async () => ({ write, close: async () => {} }) }))
+    ;(window as unknown as { showSaveFilePicker: unknown }).showSaveFilePicker = picker
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const legacy = { ...meta, express: undefined }
+    await act(async () => { root.render(<GenuiCardSurface meta={legacy as never} onAction={() => {}} t={t} />) })
+    const trigger = container.querySelector('.dsh-genui-metered-card__export') as HTMLButtonElement
+    await act(async () => { trigger.click() })
+    const items = [...container.querySelectorAll('.dsh-genui-metered-card__menu-item')] as HTMLButtonElement[]
+    expect(items).toHaveLength(3)
+    expect(items[0]?.disabled).toBe(true)
+    await act(async () => { items[1]?.click() })
+    await act(async () => {})
+    expect(picker).toHaveBeenCalled()
+    expect(String(write.mock.calls.length)).not.toBe('0')
+    delete (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker
+    await act(async () => { root.unmount() })
+    container.remove()
+  })
+})
 
 describe('zoom affordance', () => {
   it('opens an enlarged dialog and closes it via the close button', async () => {

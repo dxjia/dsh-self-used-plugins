@@ -42,8 +42,13 @@ const CSS = `
   color: var(--dsw-alias-label-tertiary);
 }
 .dsh-genui-metered-card__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.dsh-genui-metered-card__zoom { display: inline-grid; width: 24px; height: 24px; place-items: center; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
-.dsh-genui-metered-card__zoom:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-selected); }
+.dsh-genui-metered-card__actions { position: relative; display: flex; align-items: center; gap: 6px; }
+.dsh-genui-metered-card__menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; display: flex; flex-direction: column; min-width: 180px; padding: 4px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
+.dsh-genui-metered-card__menu-item { display: block; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font-size: 12px; white-space: nowrap; cursor: pointer; }
+.dsh-genui-metered-card__menu-item:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
+.dsh-genui-metered-card__menu-item:disabled { color: var(--dsw-alias-label-tertiary); cursor: not-allowed; }
+.dsh-genui-metered-card__zoom, .dsh-genui-metered-card__export { display: inline-grid; width: 24px; height: 24px; place-items: center; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.dsh-genui-metered-card__zoom:hover, .dsh-genui-metered-card__export:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-selected); }
 .dsh-genui-metered-zoom { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--dsw-alias-bg-mask-2); }
 .dsh-genui-metered-zoom__panel { display: flex; flex-direction: column; width: min(92vw, 1100px); max-height: 86vh; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 18px 50px rgb(0 0 0 / 35%); overflow: hidden; }
 .dsh-genui-metered-zoom__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
