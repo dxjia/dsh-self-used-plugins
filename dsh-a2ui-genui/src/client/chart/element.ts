@@ -19,23 +19,44 @@ function markType(mark: unknown): string | undefined {
   return undefined
 }
 
-/** Gradient-color single-series bar charts; multi-series keep a distinct palette. */
-function decorateSpec(spec: Record<string, unknown>): Record<string, unknown> {
+/**
+ * Decorates bar charts without mutating the model spec. A quantitative axis
+ * whose explicit domain excludes zero needs an explicit baseline datum: the
+ * Vega-Lite zero-offset stack otherwise starts bars at zero, producing huge
+ * offscreen coordinates and invisible marks after fitting.
+ */
+export function decorateSpec(spec: Record<string, unknown>): Record<string, unknown> {
   const encoding = isPlainObject(spec.encoding) ? spec.encoding : {}
-  if (markType(spec.mark) === 'bar' && !('color' in encoding)) {
-    let quantitative: string | undefined
-    let categorical: string | undefined
-    for (const channel of ['x', 'y'] as const) {
-      const def = encoding[channel] as { type?: unknown; field?: unknown } | undefined
-      if (def === null || typeof def !== 'object') continue
-      if (def.type === 'quantitative') quantitative = typeof def.field === 'string' ? def.field : undefined
-      else if (def.type === 'nominal' || def.type === 'ordinal') categorical = typeof def.field === 'string' ? def.field : undefined
-    }
-    if (quantitative !== undefined && categorical !== undefined) {
-      return { ...spec, encoding: { ...encoding, color: { field: quantitative, type: 'quantitative', scale: { scheme: 'turbo' }, legend: null } } }
+  if (markType(spec.mark) !== 'bar') return spec
+  const nextEncoding: Record<string, unknown> = { ...encoding }
+  let changed = false
+  let quantitative: string | undefined
+  let categorical: string | undefined
+  for (const channel of ['x', 'y'] as const) {
+    const def = encoding[channel] as { type?: unknown; field?: unknown; scale?: { domain?: unknown } } | undefined
+    if (def === null || typeof def !== 'object') continue
+    if (def.type === 'quantitative') {
+      quantitative = typeof def.field === 'string' ? def.field : undefined
+      const domain = def.scale?.domain
+      const endChannel = channel === 'x' ? 'x2' : 'y2'
+      if (Array.isArray(domain) && domain.length >= 2 && domain.every(value => typeof value === 'number') && !(endChannel in nextEncoding)) {
+        const min = domain[0] as number
+        const max = domain[domain.length - 1] as number
+        const baseline = min > 0 ? min : max < 0 ? max : 0
+        if (baseline !== 0) {
+          nextEncoding[endChannel] = { datum: baseline }
+          changed = true
+        }
+      }
+    } else if (def.type === 'nominal' || def.type === 'ordinal') {
+      categorical = typeof def.field === 'string' ? def.field : undefined
     }
   }
-  return spec
+  if (quantitative !== undefined && categorical !== undefined && !('color' in nextEncoding)) {
+    nextEncoding.color = { field: quantitative, type: 'quantitative', scale: { scheme: 'turbo' }, legend: null }
+    changed = true
+  }
+  return changed ? { ...spec, encoding: nextEncoding } : spec
 }
 
 /** Renders one Vega-Lite spec from the surface node; embeds once measurable. */

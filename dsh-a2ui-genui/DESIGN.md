@@ -551,4 +551,6 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 
 用户提供的真实 Console 报错一举定位两处：① `The compiled spec uses Vega v6, but current version is v5.33.1`（×10）——vega-embed@6.29 捆绑 vega-lite@6（产出 Vega v6 spec）却解析到 vega@5.33 运行时，vegaEmbed 解析失败导致空白；此前 jsdom 复现用的是不同依赖路径故未暴露。修复：三者对齐到 vega@6.4 + vega-lite@6.5 + vega-embed@7.4（同一代），vega-canvas@2 的 node 入口含顶层 await，alias 到 browser 入口。② `[MarkdownDirective] no markdown renderer is configured`——Text 组件 markdown 一直未被渲染，接入 `@a2ui/markdown-it` 的 renderMarkdown 经 MarkdownContext 提供。新增真实 vega 6（非 mock）编译真实卡片 spec 的回归测试，断言零版本告警。41/41 + 新增全绿。
 
-**教训**：jsdom 复现不能替代真浏览器 Console；mock 掉的依赖（vega）在测试里永远"正确"。涉及第三方运行时的集成，必须有**真实依赖 + 真实数据**的测试路径。
+### 追加：Arena 空白最终根因——截断坐标柱条的零基线（2026-11-29，真实 Chromium 定位）
+
+在报错消失后仍空白，使用本机缓存的 headless Chromium 跑真实卡片 meta，抓到 Arena SVG 根组 `transform=translate(25639,5)`、柱条路径宽度为 0。对照 vega-lite 编译产物发现 `stack offset=zero` 生成 `v_start=0`，而模型把定量轴域设为 `[1480,1530]`；柱条从 0 画到 1500，产生巨大离屏坐标，fit 后归零。修复：渲染器 decorateSpec 对定量轴显式非零域自动补 `x2/y2: { datum: 域起点 }`（正域取最小值，全负域取最大值），不改模型原 spec。真实 Chromium 复测 Arena 11/11 图形可见；新增正域/负域/含零域回归。45/45 测试绿。无需重新触发会话，记录重放即生效。
