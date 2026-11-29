@@ -114,7 +114,7 @@ const client: UserConfig = {
     entryFileNames: 'client.js',
     chunkFileNames: 'client.[name].js',
     sourcemapExcludeSources: false,
-    intro: 'var module = { exports: {} }; var exports = module.exports;',
+    intro: 'var global = globalThis; var process = { env: { NODE_ENV: "production" } }; var module = { exports: {} }; var exports = module.exports;',
     banner: (chunk) => `window.__ModuleLoader__.load({ id: ${JSON.stringify(PACKAGE_ID)}, ${chunk.isEntry ? '' : `chunk: ${JSON.stringify(chunk.fileName)}, `}factory: (require) => {`,
     footer: 'return module.exports; }, meta: () => ({ stylesheets: {} }) });',
   },
