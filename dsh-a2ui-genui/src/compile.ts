@@ -1,0 +1,103 @@
+/** Server-side Express DSL compilation and validation over the A2UI agent SDK. */
+import { A2uiError, A2uiGenerator, CatalogConfig, ExpressFormatFactory } from '@a2ui/agent'
+import type { AgentToRendererMessage } from '@a2ui/agent'
+import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
+import { HarnessError } from '@deepseek-ai/dsh-error'
+
+/** Expected invalid-spec failure; keeps a stable code on the tool result. */
+export class GenuiSpecError extends HarnessError {
+  /** @param message - bounded model-facing diagnostic. */
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, 'GENUI_INVALID_SPEC', options)
+  }
+}
+
+/** One compiled, validated surface ready for persistence and rendering. */
+export interface CompiledSurface {
+  readonly surfaceId: string
+  readonly catalogId: string
+  readonly messages: readonly AgentToRendererMessage[]
+  readonly componentCount: number
+}
+
+/** Bounds applied to every compile; deployment-varying values come from config. */
+export interface CompileLimits {
+  readonly maxDslChars: number
+  readonly maxComponents: number
+}
+
+const DIAGNOSTIC_MAX_CHARS = 600
+const SURFACE_DIRECTIVE = /^\s*surface\s*\(/m
+
+/**
+ * Compiles A2UI Express programs against the built-in basic v1 catalog.
+ * Each parse uses a fresh empty renderer state, so one call can only create
+ * its own surface; the instance is safe to share across calls.
+ */
+export class GenuiCompiler {
+  private readonly processor: ReturnType<A2uiGenerator['createProcessor']>
+
+  constructor() {
+    const catalog = new CatalogConfig(basicCatalog)
+    const generator = new A2uiGenerator([catalog])
+    this.processor = generator.createProcessor(
+      { '1.0': { supportedCatalogIds: [basicCatalog.id] } },
+      new ExpressFormatFactory(),
+    )
+  }
+
+  /**
+   * Compile one Express program into validated v1.0 wire messages.
+   * @param express - complete DSL program assigning `root`.
+   * @param surfaceId - optional surface identifier; mutually exclusive with a `surface(...)` directive in the program.
+   * @param limits - character and component bounds.
+   * @returns the compiled surface.
+   * @throws GenuiSpecError when the program is oversized, ambiguous, or invalid.
+   */
+  compile(express: string, surfaceId: string | undefined, limits: CompileLimits): CompiledSurface {
+    if (express.length > limits.maxDslChars) {
+      throw new GenuiSpecError(`The express argument is ${String(express.length)} characters; the limit is ${String(limits.maxDslChars)}. Render a smaller view or answer in plain text.`)
+    }
+    if (surfaceId !== undefined && SURFACE_DIRECTIVE.test(express)) {
+      throw new GenuiSpecError('Pass surfaceId either as the tool argument or as a surface(...) directive in the program, not both.')
+    }
+    const program = surfaceId !== undefined ? `surface(${JSON.stringify(surfaceId)})\n${express}` : express
+    let parts: ReturnType<typeof this.processor.parseResponse>
+    try {
+      parts = this.processor.parseResponse(program, { wrapped: false })
+    } catch (error) {
+      if (error instanceof A2uiError) {
+        throw new GenuiSpecError(boundDiagnostic(error.message), { cause: error })
+      }
+      throw error
+    }
+    const messages = parts.flatMap(part => part.type === 'a2ui' ? part.a2ui : [])
+    if (messages.length === 0) {
+      throw new GenuiSpecError('The program produced no UI messages. Assign the tree entry point: root = Component(...).')
+    }
+    let surface = 'main'
+    let catalogId = basicCatalog.id
+    let componentCount = 0
+    for (const message of messages) {
+      if ('createSurface' in message) {
+        surface = message.createSurface.surfaceId
+        catalogId = message.createSurface.catalogId ?? basicCatalog.id
+        componentCount += message.createSurface.components?.length ?? 0
+      }
+      if ('updateComponents' in message) componentCount += message.updateComponents.components.length
+    }
+    if (componentCount === 0) {
+      throw new GenuiSpecError('The program created no components. Assign root = Component(...).')
+    }
+    if (componentCount > limits.maxComponents) {
+      throw new GenuiSpecError(`The view has ${String(componentCount)} components; the limit is ${String(limits.maxComponents)}. Render a smaller view or answer in plain text.`)
+    }
+    return { surfaceId: surface, catalogId, messages, componentCount }
+  }
+}
+
+/** Keep one bounded diagnostic; never echo the whole program back to the model. */
+function boundDiagnostic(message: string): string {
+  const flat = message.replace(/\s+/g, ' ').trim()
+  return flat.length <= DIAGNOSTIC_MAX_CHARS ? flat : `${flat.slice(0, DIAGNOSTIC_MAX_CHARS)}…`
+}

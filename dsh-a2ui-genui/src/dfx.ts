@@ -1,0 +1,358 @@
+/** Token and round-trip DFX: event attribution, dual-track accounting, JSONL persistence. */
+import { appendFile, mkdir, readFile, readdir } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import type { Context } from '@deepseek-ai/cordis'
+import type { Session } from '@deepseek-ai/dsh-session'
+import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+import type {} from '@deepseek-ai/dsh-session'
+import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
+import { GUIDANCE_SECTION } from './guidance.ts'
+import { TOOL_DESCRIPTION } from './tool.ts'
+import { A2UI_SKILL_CONTENT, A2UI_SKILL_DESCRIPTION } from './skill-content.ts'
+import { GENUI_RECORD_TYPE } from './record.ts'
+import { readGenuiMeta } from './client/meta.ts'
+
+/** One persisted DFX record; the JSONL stream is the offline replay source. */
+export interface DfxRecord {
+  readonly ts: number
+  readonly sessionId: string
+  readonly kind: 'render' | 'skill-load' | 'failure' | 'retry' | 'usage' | 'action' | 'step' | 'step-mark'
+  readonly turn?: number | undefined
+  readonly step?: number | undefined
+  readonly detail?: Readonly<Record<string, unknown>>
+}
+
+/** Per-session counters and dual-track token totals. */
+export interface DfxSummary {
+  readonly sessionId: string
+  readonly renders: number
+  readonly renderSteps: number
+  readonly skillLoads: number
+  readonly validationFailures: number
+  readonly retrySteps: number
+  readonly actionFollowups: number
+  readonly actionSteers: number
+  readonly silentActions: number
+  readonly extraSteps: number
+  readonly turns: number
+  readonly steps: number
+  readonly measured: {
+    readonly inputTokens: number
+    readonly cacheReadTokens: number
+    readonly cacheWriteTokens: number
+    readonly outputTokens: number
+    readonly reasoningTokens: number
+    readonly stepsWithUsage: number
+    readonly stepsMissingUsage: number
+  }
+  readonly estimated: {
+    readonly residentPerStep: number
+    readonly skillBody: number
+    readonly dslOutput: number
+    readonly resultRender: number
+    readonly actionMessages: number
+    readonly extraInput: number
+    readonly extraOutput: number
+  }
+}
+
+interface SessionFold {
+  renders: number
+  renderSteps: Set<string>
+  skillLoads: number
+  skillLoadDirect: number
+  skillLoadStep: number | undefined
+  validationFailures: number
+  retrySteps: Set<string>
+  failedTurns: Set<number>
+  actionFollowups: number
+  actionSteers: number
+  silentActions: number
+  actionMessageTokens: number
+  turns: Set<number>
+  steps: number
+  stepsAfterSkillLoad: number
+  dslOutput: number
+  resultRender: number
+  usage: { input: number; cacheRead: number; cacheWrite: number; output: number; reasoning: number; with: number; missing: number }
+  retryOutput: number
+  lastTurn: number
+}
+
+function emptyFold(): SessionFold {
+  return {
+    renders: 0, renderSteps: new Set(), skillLoads: 0, skillLoadDirect: 0, skillLoadStep: undefined,
+    validationFailures: 0, retrySteps: new Set(), failedTurns: new Set(),
+    actionFollowups: 0, actionSteers: 0, silentActions: 0, actionMessageTokens: 0,
+    turns: new Set(), steps: 0, stepsAfterSkillLoad: 0, dslOutput: 0, resultRender: 0,
+    usage: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0, with: 0, missing: 0 },
+    retryOutput: 0, lastTurn: 0,
+  }
+}
+
+/** Heuristic text price under the harness token-meter estimator. */
+export function estimateText(text: string): number {
+  return estimateContent([{ type: 'text', text }])
+}
+
+const RESULT_RENDER_SAMPLE = 'Rendered UI surface "example" (12 components). It is visible to the user inline; refer to it in prose instead of repeating its content.'
+
+/** Resident overhead estimate: guidance section + tool description/schema + skill catalog entry. */
+export function residentOverheadEstimate(): number {
+  const schema = JSON.stringify({ name: 'genui_render', description: TOOL_DESCRIPTION, parameters: { express: { type: 'string' }, title: { type: 'string' }, surfaceId: { type: 'string' } } })
+  return estimateText(GUIDANCE_SECTION) + estimateText(schema) + estimateText(A2UI_SKILL_DESCRIPTION)
+}
+
+/**
+ * Records genui attribution from the session event stream and persists one
+ * JSONL stream per session under ~/.dsh/genui-dfx. Counters are exact event
+ * facts; token figures split into measured adapter usage and heuristic
+ * estimates, never merged into one unlabeled number.
+ */
+export class DfxRecorder {
+  private readonly folds = new Map<string, SessionFold>()
+  private readonly dir: string
+  private readonly resident = residentOverheadEstimate()
+  private readonly skillBody = estimateText(A2UI_SKILL_CONTENT)
+  private readonly resultRender = estimateText(RESULT_RENDER_SAMPLE)
+
+  /** @param dir - override for the record directory; defaults to ~/.dsh/genui-dfx. */
+  constructor(dir?: string) {
+    this.dir = dir ?? join(homedir(), '.dsh', 'genui-dfx')
+  }
+
+  /** Subscribe the recorder to the session event stream for the fiber lifetime. */
+  install(ctx: Context): void {
+    ctx.effect(() => ctx.on('session/event', (session: Session, event: SessionEvent) => {
+      this.ingest(session.id as string, event)
+    }), 'a2ui-genui: DFX recorder')
+  }
+
+  /** Record one routed UI action from the host service. */
+  recordAction(sessionId: string, mode: 'followup' | 'steer' | 'silent', messageText: string): void {
+    const fold = this.fold(sessionId)
+    if (mode === 'followup') fold.actionFollowups += 1
+    else if (mode === 'steer') fold.actionSteers += 1
+    else fold.silentActions += 1
+    if (mode !== 'silent') fold.actionMessageTokens += estimateText(messageText)
+    this.persist({ ts: Date.now(), sessionId, kind: 'action', detail: { mode } })
+  }
+
+  /** Summarize one session, replaying its JSONL stream when not yet folded. */
+  async summarize(sessionId: string): Promise<DfxSummary> {
+    if (!this.folds.has(sessionId)) await this.replay(sessionId)
+    const fold = this.fold(sessionId)
+    const extraInput = this.resident * fold.steps
+      + this.skillBody * fold.stepsAfterSkillLoad
+      + this.resultRender * fold.renders
+      + fold.actionMessageTokens
+      + fold.validationFailures * estimateText('Component is not defined in the catalog. Please correct the syntax error in your Express DSL.')
+    return {
+      sessionId,
+      renders: fold.renders,
+      renderSteps: fold.renderSteps.size,
+      skillLoads: fold.skillLoads,
+      validationFailures: fold.validationFailures,
+      retrySteps: fold.retrySteps.size,
+      actionFollowups: fold.actionFollowups,
+      actionSteers: fold.actionSteers,
+      silentActions: fold.silentActions,
+      extraSteps: fold.renderSteps.size + fold.skillLoadDirect + fold.retrySteps.size,
+      turns: fold.turns.size,
+      steps: fold.steps,
+      measured: {
+        inputTokens: fold.usage.input,
+        cacheReadTokens: fold.usage.cacheRead,
+        cacheWriteTokens: fold.usage.cacheWrite,
+        outputTokens: fold.usage.output,
+        reasoningTokens: fold.usage.reasoning,
+        stepsWithUsage: fold.usage.with,
+        stepsMissingUsage: fold.usage.missing,
+      },
+      estimated: {
+        residentPerStep: this.resident,
+        skillBody: this.skillBody,
+        dslOutput: fold.dslOutput,
+        resultRender: this.resultRender,
+        actionMessages: fold.actionMessageTokens,
+        extraInput,
+        extraOutput: fold.dslOutput + fold.retryOutput,
+      },
+    }
+  }
+
+  /** List sessions with persisted DFX records. */
+  async sessions(): Promise<string[]> {
+    try {
+      const names = await readdir(this.dir)
+      return names.filter(name => name.endsWith('.jsonl')).map(name => name.slice(0, -6)).sort()
+    } catch {
+      return []
+    }
+  }
+
+  private fold(sessionId: string): SessionFold {
+    let fold = this.folds.get(sessionId)
+    if (fold === undefined) {
+      fold = emptyFold()
+      this.folds.set(sessionId, fold)
+    }
+    return fold
+  }
+
+  /** Fold one session event into counters; the public seam for tests and replay. */
+  ingest(sessionId: string, event: { type: string; time: number; data?: unknown }): void {
+    const fold = this.fold(sessionId)
+    if (event.type === GENUI_RECORD_TYPE) {
+      const payload = (event.data ?? {}) as Record<string, unknown>
+      const meta = readGenuiMeta(payload.meta)
+      if (meta !== undefined) {
+        fold.renders += 1
+        fold.dslOutput += typeof payload.dslTokens === 'number' ? payload.dslTokens : 0
+        this.persist({ ts: event.time, sessionId, kind: 'render', detail: { dslTokens: typeof payload.dslTokens === 'number' ? payload.dslTokens : 0, source: 'record' } })
+      } else if (typeof payload.error === 'string') {
+        fold.validationFailures += 1
+        this.persist({ ts: event.time, sessionId, kind: 'failure', detail: { source: 'record' } })
+      }
+      return
+    }
+    const data = event.data as Record<string, unknown>
+    const turn = typeof data.turn === 'number' ? data.turn : undefined
+    const step = typeof data.step === 'number' ? data.step : undefined
+    const stepKey = turn !== undefined && step !== undefined ? String(turn) + ':' + String(step) : undefined
+    switch (event.type) {
+      case 'turn/start':
+        if (turn !== undefined) fold.turns.add(turn)
+        break
+      case 'tool/call': {
+        const name = data.name
+        if (name === 'genui_render') {
+          if (stepKey !== undefined) {
+            fold.renderSteps.add(stepKey)
+            if (turn !== undefined && fold.failedTurns.has(turn)) fold.retrySteps.add(stepKey)
+          }
+          this.persist({ ts: event.time, sessionId, kind: 'step-mark', turn, step })
+        } else if (name === 'skill') {
+          try {
+            const args = JSON.parse(String(data.arguments ?? '{}')) as { name?: unknown }
+            if (args.name === 'a2ui-genui') {
+              fold.skillLoads += 1
+              fold.skillLoadDirect += 1
+              fold.skillLoadStep = fold.steps
+              this.persist({ ts: event.time, sessionId, kind: 'skill-load', turn, step, detail: { direct: true } })
+            }
+          } catch { /* malformed skill arguments carry no genui attribution */ }
+        } else if (name === 'run_code') {
+          const code = String(data.arguments ?? '')
+          if (/tools\.skill\(\s*\{\s*name:\s*["']a2ui-genui/.test(code)) {
+            fold.skillLoads += 1
+            fold.skillLoadStep = fold.steps
+            this.persist({ ts: event.time, sessionId, kind: 'skill-load', turn, step, detail: { direct: false } })
+          }
+        }
+        break
+      }
+      case 'tool/result': {
+        const message = data.message as { toolCallId?: string } | undefined
+        const isError = data.error !== undefined
+        const callId = message?.toolCallId
+        if (callId !== undefined && this.genuiCalls.has(callId)) {
+          if (isError) {
+            fold.validationFailures += 1
+            if (turn !== undefined) fold.failedTurns.add(turn)
+            this.persist({ ts: event.time, sessionId, kind: 'failure', turn, step })
+          }
+        }
+        break
+      }
+      case 'assistant/message': {
+        fold.steps += 1
+        if (fold.skillLoadStep !== undefined && fold.steps > fold.skillLoadStep) fold.stepsAfterSkillLoad += 1
+        const usage = data.usage as { inputTokens?: number; cacheReadTokens?: number; cacheWriteTokens?: number; outputTokens?: number; reasoningTokens?: number } | undefined
+        if (usage === undefined) {
+          fold.usage.missing += 1
+        } else {
+          fold.usage.with += 1
+          fold.usage.input += usage.inputTokens ?? 0
+          fold.usage.cacheRead += usage.cacheReadTokens ?? 0
+          fold.usage.cacheWrite += usage.cacheWriteTokens ?? 0
+          fold.usage.output += usage.outputTokens ?? 0
+          fold.usage.reasoning += usage.reasoningTokens ?? 0
+          if (stepKey !== undefined && fold.retrySteps.has(stepKey)) fold.retryOutput += usage.outputTokens ?? 0
+        }
+        this.persist({ ts: event.time, sessionId, kind: 'usage', turn, step, detail: usage ?? { missing: true } })
+        break
+      }
+      default:
+        break
+    }
+    if (event.type === 'tool/call' && data.name === 'genui_render' && typeof data.callId === 'string') {
+      this.genuiCalls.add(data.callId)
+    }
+  }
+
+  private readonly genuiCalls = new Set<string>()
+
+  private persist(record: DfxRecord): void {
+    const line = JSON.stringify(record) + '\n'
+    void mkdir(this.dir, { recursive: true })
+      .then(() => appendFile(join(this.dir, record.sessionId + '.jsonl'), line))
+      .catch(() => { /* DFX persistence is best-effort; counters stay in memory */ })
+  }
+
+  private async replay(sessionId: string): Promise<void> {
+    const fold = this.fold(sessionId)
+    let text: string
+    try {
+      text = await readFile(join(this.dir, sessionId + '.jsonl'), 'utf8')
+    } catch { return }
+    for (const line of text.split('\n')) {
+      if (line === '') continue
+      let record: DfxRecord
+      try { record = JSON.parse(line) as DfxRecord } catch { continue }
+      switch (record.kind) {
+        case 'render':
+          fold.renderSteps.add(String(record.turn) + ':' + String(record.step))
+          fold.renders += 1
+          fold.dslOutput += record.detail?.source === 'record'
+            ? Number(record.detail?.dslTokens ?? 0)
+            : estimateText('x'.repeat(Number(record.detail?.dslChars ?? 0)))
+          break
+        case 'step-mark':
+          fold.renderSteps.add(String(record.turn) + ':' + String(record.step))
+          break
+        case 'skill-load':
+          fold.skillLoads += 1
+          if (record.detail?.direct === true) fold.skillLoadDirect += 1
+          fold.skillLoadStep = fold.steps
+          break
+        case 'failure':
+          fold.validationFailures += 1
+          if (record.detail?.source !== 'record') fold.renders = Math.max(0, fold.renders - 1)
+          break
+        case 'action': {
+          const mode = record.detail?.mode
+          if (mode === 'followup') fold.actionFollowups += 1
+          else if (mode === 'steer') fold.actionSteers += 1
+          else fold.silentActions += 1
+          break
+        }
+        case 'usage': {
+          fold.steps += 1
+          if (fold.skillLoadStep !== undefined && fold.steps > fold.skillLoadStep) fold.stepsAfterSkillLoad += 1
+          const usage = record.detail as { inputTokens?: number; outputTokens?: number; missing?: boolean } | undefined
+          if (usage === undefined || usage.missing === true) fold.usage.missing += 1
+          else {
+            fold.usage.with += 1
+            fold.usage.input += usage.inputTokens ?? 0
+            fold.usage.output += usage.outputTokens ?? 0
+          }
+          break
+        }
+        default:
+          break
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "A2UI 生成式 UI",
+    "description": "会话中按需混入 A2UI 生成式 UI 卡片（文本+UI 混合），并计量额外 token 与交互轮次（DFX）。"
+  }
+}

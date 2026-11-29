@@ -1,0 +1,18 @@
+dsh-a2ui-genui
+Copyright 2026 the dsh-self-used-plugins authors. MIT License.
+
+This product bundles software developed by Google LLC and the A2UI project
+(https://github.com/google/A2UI), licensed under the Apache License, Version 2.0:
+
+  - @a2ui/agent (server-side Express compilation and validation)
+  - @a2ui/web_core (protocol state, basic catalog, MessageProcessor)
+  - @a2ui/react (React surface renderer)
+  - @a2ui/markdown-it (sanitized markdown rendering)
+  - A2UI Express skill samples (src/skill-content.ts, generated from
+    conformance/test_data/skills golden files)
+
+You may obtain a copy of the Apache License, Version 2.0 at
+http://www.apache.org/licenses/LICENSE-2.0. Bundled A2UI sources retain their
+original copyright headers. zod (MIT), antlr4ng (BSD-3-Clause), lit
+(BSD-3-Clause), markdown-it (MIT), and dompurify (Apache-2.0/MIT) are bundled
+under their respective licenses.

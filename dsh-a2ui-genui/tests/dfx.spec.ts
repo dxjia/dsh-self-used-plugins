@@ -1,0 +1,106 @@
+/** DFX attribution, dual-track totals, and JSONL replay behavior. */
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
+import { DfxRecorder, estimateText, residentOverheadEstimate } from '../src/dfx.ts'
+import { A2UI_SKILL_CONTENT } from '../src/skill-content.ts'
+import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+
+const dirs: string[] = []
+async function tempDir(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'genui-dfx-'))
+  dirs.push(dir)
+  return dir
+}
+afterAll(async () => { await Promise.all(dirs.map(dir => rm(dir, { recursive: true, force: true }))) })
+
+function event(type: string, data: Record<string, unknown>, seq: number): SessionEvent {
+  return { type, seq, time: 1000 + seq, data } as unknown as SessionEvent
+}
+const usage = { inputTokens: 100, outputTokens: 30, cacheReadTokens: 5000, cacheWriteTokens: 200, reasoningTokens: 5 }
+
+describe('DfxRecorder', () => {
+  it('attributes renders, skill loads, failures, retries, and actions', async () => {
+    const recorder = new DfxRecorder(await tempDir())
+    const sid = 's1'
+    recorder.ingest(sid, event('turn/start', { turn: 1 }, 1))
+    recorder.ingest(sid, event('tool/call', { turn: 1, step: 1, callId: 'c0', name: 'skill', arguments: JSON.stringify({ name: 'a2ui-genui' }) }, 2))
+    recorder.ingest(sid, event('assistant/message', { turn: 1, step: 1, usage }, 3))
+    recorder.ingest(sid, event('tool/call', { turn: 1, step: 2, callId: 'c1', name: 'genui_render', arguments: JSON.stringify({ express: 'root = Text("hi")' }) }, 4))
+    recorder.ingest(sid, event('tool/result', { turn: 1, step: 2, message: { toolCallId: 'c1' } }, 5))
+    recorder.ingest(sid, event('plugin:a2ui-genui/surface', { callId: 'c1', meta: { version: '1.0', surfaceId: 's', catalogId: 'c', messages: [{}], title: null }, dslTokens: 40 }, 101))
+    recorder.ingest(sid, event('assistant/message', { turn: 1, step: 2, usage }, 6))
+    recorder.ingest(sid, event('tool/call', { turn: 1, step: 3, callId: 'c2', name: 'genui_render', arguments: JSON.stringify({ express: 'root = Nope(1)' }) }, 7))
+    recorder.ingest(sid, event('tool/result', { turn: 1, step: 3, message: { toolCallId: 'c2' }, error: { code: 'GENUI_INVALID_SPEC' } }, 8))
+    recorder.ingest(sid, event('tool/call', { turn: 1, step: 4, callId: 'c3', name: 'genui_render', arguments: JSON.stringify({ express: 'root = Text("fixed")' }) }, 9))
+    recorder.ingest(sid, event('tool/result', { turn: 1, step: 4, message: { toolCallId: 'c3' } }, 10))
+    recorder.ingest(sid, event('plugin:a2ui-genui/surface', { callId: 'c3', meta: { version: '1.0', surfaceId: 's', catalogId: 'c', messages: [{}], title: null }, dslTokens: 30 }, 102))
+    recorder.recordAction(sid, 'followup', '[genui-action] surface=main action=pick context={}')
+    recorder.recordAction(sid, 'silent', 'ignored')
+    const summary = await recorder.summarize(sid)
+    expect(summary.renders).toBe(2)
+    expect(summary.renderSteps).toBe(3)
+    expect(summary.skillLoads).toBe(1)
+    expect(summary.validationFailures).toBe(1)
+    expect(summary.retrySteps).toBe(1)
+    expect(summary.actionFollowups).toBe(1)
+    expect(summary.silentActions).toBe(1)
+    expect(summary.extraSteps).toBe(3 + 1 + 1)
+    expect(summary.measured.inputTokens).toBe(200)
+    expect(summary.measured.outputTokens).toBe(60)
+    expect(summary.measured.stepsWithUsage).toBe(2)
+    expect(summary.estimated.dslOutput).toBeGreaterThan(0)
+    expect(summary.estimated.extraInput).toBeGreaterThan(summary.estimated.residentPerStep * summary.steps)
+  })
+
+
+  it('attributes nested PTC renders from plugin records alone', async () => {
+    const recorder = new DfxRecorder(await tempDir())
+    const meta = { version: '1.0', surfaceId: 's', catalogId: 'c', messages: [{}], title: null }
+    recorder.ingest('ptc', event('tool/call', { turn: 1, step: 1, callId: 'r1', name: 'run_code', arguments: JSON.stringify({ code: 'const s = await tools.skill({ name: "a2ui-genui" });' }) }, 0))
+    recorder.ingest('ptc', event('plugin:a2ui-genui/surface', { callId: 'n1', meta, dslTokens: 50 }, 1))
+    recorder.ingest('ptc', event('plugin:a2ui-genui/surface', { callId: 'n2', error: 'GENUI_INVALID_SPEC' }, 2))
+    recorder.ingest('ptc', event('plugin:a2ui-genui/surface', { callId: 'n3', meta, dslTokens: 60 }, 3))
+    recorder.ingest('ptc', event('assistant/message', { turn: 1, step: 1, usage }, 4))
+    const summary = await recorder.summarize('ptc')
+    expect(summary.renders).toBe(2)
+    expect(summary.validationFailures).toBe(1)
+    expect(summary.estimated.dslOutput).toBe(110)
+    expect(summary.estimated.extraOutput).toBe(110)
+    expect(summary.extraSteps).toBe(0)
+  })
+  it('marks steps without adapter usage as missing', async () => {
+    const recorder = new DfxRecorder(await tempDir())
+    recorder.ingest('s2', event('assistant/message', { turn: 1, step: 1 }, 1))
+    const summary = await recorder.summarize('s2')
+    expect(summary.measured.stepsMissingUsage).toBe(1)
+    expect(summary.measured.stepsWithUsage).toBe(0)
+  })
+
+  it('replays persisted records into a fresh recorder', async () => {
+    const dir = await tempDir()
+    const first = new DfxRecorder(dir)
+    first.ingest('s3', event('tool/call', { turn: 1, step: 1, callId: 'c1', name: 'genui_render', arguments: JSON.stringify({ express: 'root = Text("hi")' }) }, 1))
+    first.ingest('s3', event('tool/result', { turn: 1, step: 1, message: { toolCallId: 'c1' } }, 2))
+    first.ingest('s3', event('plugin:a2ui-genui/surface', { callId: 'c1', meta: { version: '1.0', surfaceId: 's', catalogId: 'c', messages: [{}], title: null }, dslTokens: 25 }, 101))
+    first.recordAction('s3', 'steer', 'text')
+    await new Promise(resolve => setTimeout(resolve, 150))
+    const second = new DfxRecorder(dir)
+    const summary = await second.summarize('s3')
+    expect(summary.renders).toBe(1)
+    expect(summary.actionSteers).toBe(1)
+    expect(await second.sessions()).toContain('s3')
+  })
+})
+
+describe('token budget gates', () => {
+  it('keeps resident overhead within the 500-token budget', () => {
+    expect(residentOverheadEstimate()).toBeLessThanOrEqual(500)
+  })
+  it('keeps the skill body in the designed one-time band', () => {
+    const tokens = estimateText(A2UI_SKILL_CONTENT)
+    expect(tokens).toBeGreaterThan(3000)
+    expect(tokens).toBeLessThanOrEqual(8000)
+  })
+})
