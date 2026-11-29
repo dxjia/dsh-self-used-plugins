@@ -3,6 +3,7 @@ import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode 
 import type { GenuiActionPayload } from '../remote.ts'
 import type { GenuiMeta } from './meta.ts'
 import type { zh } from './locales.ts'
+import { scrollChatToBottom } from './scroll.ts'
 
 const LazySurfaceHost = lazy(() => import('./SurfaceHost.tsx').then(m => ({ default: m.SurfaceHost })))
 
@@ -32,13 +33,16 @@ export interface GenuiCardSurfaceProps {
   readonly onAction: (payload: GenuiActionPayload) => void
   readonly t: (key: keyof typeof zh, params?: Record<string, string>) => string
   readonly note?: string | undefined
+  /** Increments when an action from this card started a new turn. */
+  readonly consumedSignal?: number
 }
 
 /** Render one card; tall content collapses to a preview with an expand toggle. */
-export function GenuiCardSurface({ meta, onAction, t, note }: GenuiCardSurfaceProps) {
+export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }: GenuiCardSurfaceProps) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(0)
   const [expanded, setExpanded] = useState(false)
+  const [consumed, setConsumed] = useState(false)
   useEffect(() => {
     const element = contentRef.current
     if (element === null || typeof ResizeObserver === 'undefined') return
@@ -49,12 +53,20 @@ export function GenuiCardSurface({ meta, onAction, t, note }: GenuiCardSurfacePr
     observer.observe(element)
     return () => { observer.disconnect() }
   }, [])
+  useEffect(() => {
+    if (consumedSignal > 0) {
+      setConsumed(true)
+      setExpanded(false)
+      scrollChatToBottom()
+    }
+  }, [consumedSignal])
   const tall = contentHeight > TALL_THRESHOLD_PX
-  const clamped = tall && !expanded
+  const compact = consumed && !expanded
+  const clamped = tall && !expanded && !compact
   return (
     <div className="dsh-a2ui-genui-card">
       {meta.title !== null && <div className="dsh-a2ui-genui-card__title">{meta.title}</div>}
-      <div className="dsh-a2ui-genui-card__surface" style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
+      {!compact && <div className="dsh-a2ui-genui-card__surface" style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
         <div ref={contentRef}>
           <SurfaceBoundary fallback={<div className="dsh-a2ui-genui-row">{t('malformed')}</div>}>
             <Suspense fallback={<div className="dsh-a2ui-genui-row">{t('rendering')}</div>}>
@@ -63,15 +75,16 @@ export function GenuiCardSurface({ meta, onAction, t, note }: GenuiCardSurfacePr
           </SurfaceBoundary>
         </div>
         {clamped && <div className="dsh-a2ui-genui-card__fade" />}
-      </div>
-      {tall && (
+      </div>}
+      {compact && <div className="dsh-a2ui-genui-row">{t('cardConsumed')}</div>}
+      {(tall || consumed) && (
         <button
           type="button"
           className="dsh-a2ui-genui-card__toggle"
           aria-expanded={expanded}
           onClick={() => { setExpanded(previous => !previous) }}
         >
-          {expanded ? t('collapseCard') : t('expandCard')}
+          {compact ? t('cardReopen') : expanded ? t('collapseCard') : t('expandCard')}
         </button>
       )}
       {note !== undefined && <div className="dsh-a2ui-genui-note">{note}</div>}

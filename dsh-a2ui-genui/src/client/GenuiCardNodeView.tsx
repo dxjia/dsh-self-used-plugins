@@ -14,10 +14,12 @@ type Props = PropsRuntime<'conversation.chat.node', 'genui-card'> & PropsLocale<
 /** Render the card at its conversation position, outside the collapsed process group. */
 export function GenuiCardNodeView({ node, t, onAction }: Props) {
   const [note, setNote] = useState<string | undefined>(undefined)
+  const [consumedSignal, setConsumedSignal] = useState(0)
   const handleAction = (payload: GenuiActionPayload): void => {
     void onAction(payload).then(result => {
       setNote(result.status === 'failed' ? t('actionFailed', { message: result.message }) : t('actionSent', { name: payload.name }))
+      if (result.status === 'sent' || result.status === 'steered') setConsumedSignal(previous => previous + 1)
     })
   }
-  return <GenuiCardSurface meta={node.data.meta} onAction={handleAction} t={t} note={note} />
+  return <GenuiCardSurface meta={node.data.meta} onAction={handleAction} t={t} note={note} consumedSignal={consumedSignal} />
 }
