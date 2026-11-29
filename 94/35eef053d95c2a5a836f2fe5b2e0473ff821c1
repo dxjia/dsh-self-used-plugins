@@ -1,0 +1,40 @@
+dsh-a2ui-genui/package.json
+  s_1133d5081b0b1b::t_03e1c8840f6552 119-121
+dsh-a2ui-genui/DESIGN.md
+  s_1133d5081b0b1b::t_6c09b853c2c9bf 550-554
+dsh-a2ui-genui/tests/chart-real-vega.spec.ts
+  s_1133d5081b0b1b::t_9c0fe3e880cf52 1-33
+dsh-a2ui-genui/tsdown.config.ts
+  s_1133d5081b0b1b::t_7111485d6a361a 6
+  s_1133d5081b0b1b::t_57f8d12617a16b 96
+dsh-a2ui-genui/src/client/SurfaceHost.tsx
+  s_1133d5081b0b1b::t_c0236a89dce194 5-6,69-73,76
+dsh-a2ui-genui/pnpm-lock.yaml
+  s_1133d5081b0b1b::t_d8d490d74880f4 141-143,145-149,1116-1117,1262-1265,1910-1911,1913-1914,1916-1917,1919-1920,1922,1925-1926,1934-1935,1937-1938,1940-1941,1943-1944,1946-1947,1949-1950,1952-1953,1962-1963,1965-1966,1968-1969,1971-1972,1974-1975,1977-1978,1980-1981,1983-1984,1986-1987,1989-1990,1992-1993,1998-1999,2001-2002,2004-2005,2007-2008,2013-2014,2016-2017,2019-2020,2022-2023,2025-2026,3109,3247-3248,3825,3827,3830-3831,3833,3835-3837,3839,3845-3850,3852,3856-3858,3867,3870-3871,3873,3878-3879,3881,3885,3887-3894,3896,3901-3905,3907,3910-3911,3913,3915,3917,3919-3922,3924,3928,3934,3938-3939,3941,3943-3947,3949,3953,3955,3958-3960,3962,3964-3965,3967,3973-3974,3976,3980-3983,3985,3987,3990-3991,3993,3997,3999-4000,4002,4006,4008,4010,4012,4015-4018,4020,4022-4025,4029,4031-4033,4035,4039-4044,4046,4049-4050,4052,4054-4088
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.10",
+  "base_commit_sha": "9435eef053d95c2a5a836f2fe5b2e0473ff821c1",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "qwen4-max"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4-pro":{"traces":["t_0aaaa3f853c747","t_116aa23cd70327","t_3484aaef8f7d05","t_7373c657ac1bc4","t_8344c962db069e","t_99637e2669d46f","t_9f28d1e256275d","t_a9c2b1c58edbe8","t_b21e63aa62474f","t_b885916996a614","t_d6973a637d64bb","t_ebaef6fc40ca02","t_f63bc55095cb5d"]},"zhipu/glm-5.4":{"additions":51,"deletions":4,"traces":["t_6c09b853c2c9bf","t_03e1c8840f6552","t_c0236a89dce194","t_9c0fe3e880cf52","t_7111485d6a361a","t_57f8d12617a16b","t_26e9836c158922","t_2787d56e66deca","t_710e2141f5dd85","t_7820ce3a9a47ff","t_c506e74d751d57","t_c54fc21c65a876","t_dd88940f2262e7"]}},
+        "stats_total_additions": 51,
+        "stats_total_deletions": 4
+      }
+    }
+  }
+}
