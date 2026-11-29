@@ -1,0 +1,30 @@
+dsh-genui-metered/src/dfx.ts
+  s_1133d5081b0b1b::t_cfccf6f469f571 2,16-18,354,369,381-383,385-386,388-389
+  s_1133d5081b0b1b::t_be89044b9ff817 384
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.10",
+  "base_commit_sha": "19edb0b21ea077507d8604c4c07eb5457a7f4584",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "deepseek-v4-pro"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4-pro":{"additions":38,"deletions":5}},
+        "stats_total_additions": 38,
+        "stats_total_deletions": 5
+      }
+    }
+  }
+}
