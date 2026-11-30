@@ -37,6 +37,26 @@ const CSS = `
 .dsh-genui-metered-row--error {
   color: var(--dsw-alias-label-danger, var(--dsw-alias-label-secondary));
 }
+/* Map the A2UI catalog's theme tokens onto the host palette so surfaces follow
+   light and dark mode instead of always painting a light card. */
+.dsh-genui-metered-surface {
+  --a2ui-color-background: var(--dsw-alias-bg-base, var(--dsw-alias-bg-layer-1, #ffffff));
+  --a2ui-color-on-background: var(--dsw-alias-label-primary, #101828);
+  --a2ui-color-surface: var(--dsw-alias-bg-layer-1, #ffffff);
+  --a2ui-color-on-surface: var(--dsw-alias-label-primary, #101828);
+  --a2ui-color-border: var(--dsw-alias-border-l2, rgba(16, 24, 40, 0.12));
+  --a2ui-color-input: var(--dsw-alias-bg-layer-2, #ffffff);
+  --a2ui-color-on-input: var(--dsw-alias-label-primary, #101828);
+  --a2ui-color-secondary: var(--dsw-alias-bg-layer-2, #f2f4f7);
+  --a2ui-color-on-secondary: var(--dsw-alias-label-primary, #101828);
+  --a2ui-color-secondary-hover: var(--dsw-alias-bg-layer-3, rgba(127, 140, 160, 0.18));
+  --a2ui-color-primary: var(--dsw-alias-brand-fill, var(--dsw-alias-brand-text, #2f6fed));
+  --a2ui-color-on-primary: #ffffff;
+  --a2ui-color-primary-hover: var(--dsw-alias-brand-fill, var(--dsw-alias-brand-text, #2f6fed));
+  --a2ui-color-primary-dark: var(--dsw-alias-brand-fill, var(--dsw-alias-brand-text, #2f6fed));
+  --a2ui-color-primary-light: var(--dsw-alias-brand-fill, var(--dsw-alias-brand-text, #2f6fed));
+  color: var(--dsw-alias-label-primary, #101828);
+}
 /* The A2UI image element sizes itself from an inner img that uses
    max-width:100%, so inside a centre-aligned column the two widths depend on
    each other and both collapse to zero. Giving the host element an explicit

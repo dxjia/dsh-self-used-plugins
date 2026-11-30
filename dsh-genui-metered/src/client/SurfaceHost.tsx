@@ -74,7 +74,9 @@ export function SurfaceHost({ meta, onAction }: SurfaceHostProps) {
   if (surface === undefined) return null
   return (
     <MarkdownContext.Provider value={renderMarkdown}>
-      <A2uiSurface surface={surface} />
+      <div className="dsh-genui-metered-surface">
+        <A2uiSurface surface={surface} />
+      </div>
     </MarkdownContext.Provider>
   )
 }

@@ -557,4 +557,12 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 
 ### 追加：图表渲染风格系统（2026-11-30）
 
-**组件名去库化（2026-11-30）**：`VegaChart` 这个名字把库绑进了模型契约，按 AGENTS.md 的判定标准必须改。现主名为 `Chart`，catalog id 改为 `urn:dsh-genui-metered:catalog:chart:v1`（不指向任何库）。兼容策略：渲染器同时注册**两个 catalog**（新 id 与旧 vegachart id），每个 catalog 内注册 **两个组件名**（`Chart`、`VegaChart`），因此旧记录零迁移即可继续渲染；host 侧校验也同时接受两个 catalog id。端到端实测：中立 spec 与旧记录各渲染出正常图表。
+### 追加：官方示例渲染体检（2026-11-30）
+
+新增 `pnpm audit:render`（`scripts/audit-render.mjs`）：读取 A2UI 仓库 `catalogs/basic/v1/examples` 下的**官方示例向量**（当前 43 个，覆盖全部 18 个 basic 组件），逐个渲染并检查「surface 是否为空」与「可见节点是否塌陷为 0 尺寸」，有异常即以退出码 1 失败。可用 `--a2ui <repo>` 与 `--chrome <path>` 覆盖默认路径。
+
+这套体检抓到了两处真实缺陷：
+1. **`a2ui-image` 在 `align=center` 的列里塌陷为 0**——宿主元素与内部 `img`（`max-width:100%`）互相依赖宽度。已在渲染层给宿主元素显式宽度修复。
+2. **A2UI 组件不跟随宿主主题**——默认浅色主题在深色会话里会让 Card 外的文字（如 Modal 标题）几乎不可见。现把 `--a2ui-color-*` 整组映射到 `--dsw-alias-*`（surface/on-surface/border/input/secondary/primary），无需 JS 判断明暗。
+
+**已知遗留**：`chat-message` 与 `financial-data-grid` 两个示例出现文字重叠（均使用 `{path, componentId}` 模板绑定与 Icon 资源），与上述两类问题无关，待单独排查模板渲染路径。体检脚本不把它判为失败，因为它不是尺寸塌陷。
