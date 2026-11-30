@@ -98,7 +98,7 @@ a2ui-image > img { width: 100%; height: auto; }
 .dsh-genui-metered-dfx__rows > div { display: flex; justify-content: space-between; gap: 12px; }
 .dsh-genui-metered-dfx__rows > div > span:last-child { font-variant-numeric: tabular-nums; }
 .dsh-genui-metered-dfx__rows--muted { color: var(--dsw-alias-label-secondary); }
-.dsh-genui-metered-dfx__dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin-top: 4px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
+.dsh-genui-metered-dfx__dropdown { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; width: min(100%, 340px); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
 .dsh-genui-metered-dfx__list { max-height: 320px; overflow-y: auto; display: block; padding: 4px; }
 .dsh-genui-metered-dfx__item { display: block; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font-size: 12px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-genui-metered-dfx__item:hover { background: var(--dsw-alias-bg-layer-2); }

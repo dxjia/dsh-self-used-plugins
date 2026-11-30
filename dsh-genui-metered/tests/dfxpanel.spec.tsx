@@ -15,6 +15,36 @@ function useSessionsStub(rows: Record<string, { displayTitle: string }>) {
   return ((sel: (s: { byId: Record<string, { displayTitle: string }> }) => unknown) => sel({ byId: rows })) as never
 }
 
+describe('DfxPanel picker cycle', () => {
+  it('reopens the list when the input is clicked again after a selection', async () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const stub = useSessionsStub({ 's-known': { displayTitle: '航班对比卡片' } })
+    await act(async () => {
+      root.render(<DfxPanel {...base} useSessions={stub} />)
+    })
+    await act(async () => {})
+    const input = container.querySelector('.dsh-genui-metered-dfx__search') as HTMLInputElement
+    // open, pick an entry
+    await act(async () => { input.focus() })
+    await act(async () => {})
+    const item = [...container.querySelectorAll('.dsh-genui-metered-dfx__item')].find(el => el.textContent === 's-gone') as HTMLButtonElement
+    await act(async () => { item.click() })
+    await act(async () => {})
+    expect(container.querySelector('.dsh-genui-metered-dfx__dropdown')).toBeNull()
+    expect(input.value).toBe('s-gone')
+    // the input must have really lost focus, so a second click reopens it
+    expect(document.activeElement).not.toBe(input)
+    await act(async () => { input.focus() })
+    await act(async () => {})
+    expect(container.querySelector('.dsh-genui-metered-dfx__dropdown')).not.toBeNull()
+    expect(input.value).toBe('')
+    await act(async () => { root.unmount() })
+    container.remove()
+  })
+})
+
 describe('DfxPanel session labels', () => {
   it('renders displayTitle for known sessions and falls back to the id', async () => {
     const container = document.createElement('div')

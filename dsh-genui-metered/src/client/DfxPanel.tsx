@@ -41,6 +41,7 @@ export function DfxPanel(props: Props) {
   const { t, listSessions, loadSummary, useSessions } = props
   const byId = useSessions(state => state.byId)
   const listRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const [sessions, setSessions] = useState<readonly string[]>([])
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string>('')
@@ -100,16 +101,31 @@ export function DfxPanel(props: Props) {
     URL.revokeObjectURL(url)
   }
   const labelFor = (id: string): string => byId[id as SessionId]?.displayTitle ?? id
-  const pick = (id: string): void => { setSelected(id); setFocused(false); setQuery('') }
+  /** Enter search mode: clear the text so the full list shows again. */
+  const openSearch = (): void => {
+    setFocused(true)
+    setQuery('')
+    setVisibleCount(PAGE_SIZE)
+  }
+  const pick = (id: string): void => {
+    setSelected(id)
+    setFocused(false)
+    setQuery('')
+    // Blur for real, otherwise the next click never fires focus and the list
+    // stays closed until the user clicks elsewhere first.
+    inputRef.current?.blur()
+  }
   return (
     <div className="dsh-genui-metered-dfx">
       <p className="dsh-genui-metered-note">{t('dfxDescription')}</p>
       <div className="dsh-genui-metered-dfx__picker">
         <input
+          ref={inputRef}
           className="dsh-genui-metered-dfx__search"
           type="text"
           value={focused ? query : selected !== '' ? labelFor(selected) : ''}
-          onFocus={() => { setFocused(true); setQuery(''); setVisibleCount(PAGE_SIZE) }}
+          onFocus={openSearch}
+          onClick={() => { if (!focused) openSearch() }}
           onBlur={() => { setFocused(false); setQuery('') }}
           onChange={event => { setQuery(event.target.value); setVisibleCount(PAGE_SIZE); setFocused(true) }}
         />
