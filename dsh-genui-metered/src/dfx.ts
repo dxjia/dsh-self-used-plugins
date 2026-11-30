@@ -138,6 +138,8 @@ export class DfxRecorder {
   private readonly folds = new Map<string, SessionFold>()
   private readonly dir: string
   private readonly sessionsDir: string
+  /** DSH workspace registry, which owns the archived-session list. */
+  private readonly workspaceFile: string
   private persistEnabled = true
   /** True while folding a replayed stream, where actions come from the jsonl. */
   private replaying = false
@@ -146,9 +148,10 @@ export class DfxRecorder {
   private readonly resultRender = estimateText(RESULT_RENDER_SAMPLE)
 
   /** @param dir - override for the record directory; defaults to ~/.dsh/genui-dfx. */
-  constructor(dir?: string, sessionsDir?: string) {
+  constructor(dir?: string, sessionsDir?: string, workspaceFile?: string) {
     this.dir = dir ?? join(homedir(), '.dsh', 'genui-dfx')
     this.sessionsDir = sessionsDir ?? join(homedir(), '.dsh', 'sessions')
+    this.workspaceFile = workspaceFile ?? join(homedir(), '.dsh', 'storages', 'workspace.json')
   }
 
   /** Subscribe the recorder to the session event stream for the fiber lifetime. */
@@ -218,7 +221,23 @@ export class DfxRecorder {
     }
   }
 
-  /** List all sessions from the global session directory, most recently active first. */
+  /** Session ids the user archived, read from the workspace registry. */
+  private async archivedIds(): Promise<Set<string>> {
+    try {
+      const raw = JSON.parse(await readFile(this.workspaceFile, 'utf8')) as { global?: { archivedSessionIds?: unknown } }
+      const ids = raw.global?.archivedSessionIds
+      if (!Array.isArray(ids)) return new Set()
+      return new Set(ids.filter((id): id is string => typeof id === 'string'))
+    } catch {
+      // A missing or reshaped registry only costs the ordering, never the list.
+      return new Set()
+    }
+  }
+
+  /**
+   * List all sessions from the global session directory: unarchived first, then
+   * most recently active. Archived sessions stay reachable, just lower down.
+   */
   async sessions(): Promise<string[]> {
     const root = this.sessionsDir
     const entries: { id: string; mtime: number }[] = []
@@ -245,7 +264,11 @@ export class DfxRecorder {
     } catch {
       return []
     }
-    return entries.sort((a, b) => b.mtime - a.mtime || a.id.localeCompare(b.id)).map(e => e.id)
+    const archived = await this.archivedIds()
+    const rank = (id: string): number => (archived.has(id) ? 1 : 0)
+    return entries
+      .sort((a, b) => rank(a.id) - rank(b.id) || b.mtime - a.mtime || a.id.localeCompare(b.id))
+      .map(e => e.id)
   }
 
   private fold(sessionId: string): SessionFold {

@@ -1,6 +1,6 @@
 /** DFX attribution, dual-track totals, and JSONL replay behavior. */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, utimesSync, writeFileSync } from 'node:fs'
 import { appendFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -118,6 +118,37 @@ describe('DfxRecorder', () => {
     expect(summary.actionSteers).toBe(1)
     expect(summary.estimated.actionMessages).toBeGreaterThan(0)
     expect(summary.renders).toBe(1)
+  })
+
+  it('lists unarchived sessions before archived ones', async () => {
+    const dir = await tempDir()
+    const sessionsDir = await tempDir()
+    const workspaceFile = join(await tempDir(), 'workspace.json')
+    // three sessions with distinct mtimes; the archived one is the newest
+    const write = async (id: string, ageMs: number): Promise<void> => {
+      const folder = join(sessionsDir, 'slug', id)
+      await mkdir(folder, { recursive: true })
+      const file = join(folder, 'session.v4.jsonl.zstd')
+      writeFileSync(file, execFileSync('zstd', ['-c'], { input: '{"type":"turn/start","seq":0,"time":1,"data":{"turn":1}}\n' }))
+      const past = new Date(Date.now() - ageMs)
+      utimesSync(file, past, past)
+    }
+    await write('old-open', 300000)
+    await write('new-archived', 1000)
+    await write('mid-open', 60000)
+    writeFileSync(workspaceFile, JSON.stringify({ global: { archivedSessionIds: ['new-archived'] } }))
+    const order = await new DfxRecorder(dir, sessionsDir, workspaceFile).sessions()
+    expect(order[order.length - 1]).toBe('new-archived')
+    expect(order.slice(0, 2)).toEqual(['mid-open', 'old-open'])
+  })
+
+  it('still lists sessions when the workspace registry is missing', async () => {
+    const sessionsDir = await tempDir()
+    const folder = join(sessionsDir, 'slug', 'only-one')
+    await mkdir(folder, { recursive: true })
+    writeFileSync(join(folder, 'session.v4.jsonl.zstd'), execFileSync('zstd', ['-c'], { input: '{"type":"turn/start","seq":0,"time":1,"data":{"turn":1}}\n' }))
+    const order = await new DfxRecorder(await tempDir(), sessionsDir, join(await tempDir(), 'absent.json')).sessions()
+    expect(order).toEqual(['only-one'])
   })
 
   it('marks steps without adapter usage as missing', async () => {

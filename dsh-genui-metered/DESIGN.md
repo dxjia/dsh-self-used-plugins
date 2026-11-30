@@ -556,8 +556,4 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 为使 Express 可导出，`genui_render` 现在把 `args.express` 同时写入 plugin record 的 meta 和 tool result 的 presentationMeta；`GenuiMeta.express` 为可选字段，历史记录缺失时菜单项置灰并提示。
 
 ### 追加：图表渲染风格系统（2026-11-30）
-**移除 Vega 链路（2026-11-30）**：ECharts 稳定后，删除了 `vega`/`vega-lite`/`vega-embed` 三个依赖、`adapters/vega.ts`，以及为该库存在的全部补偿代码——`decorateSpec`（按 mark 分派的美化）、`polishVegaSpec`（编译期改圆角/边框/轴标题）、`chartIntent`、`chartConfig`、分类色板与渐变构造器、Vega-Lite 预编译步骤。
-
-历史记录靠新增的 `src/chart/legacy.ts`（`fromLegacyVega`）在渲染时转成中立契约：覆盖 `bar/line/area/point/circle/arc` + `color`/`size`/`sort`，分层 spec 与未知 mark 返回 undefined 并显示明确提示，不猜测。用全部历史会话实测：**12 个已持久化图表 spec，12 个转换成功且通过 ECharts 渲染，0 失败**。
-
-体积：renderer chunk 由 4.8MB（gzip 1141KB）降至 **3.06MB（gzip 692KB）**。
+**会话列表排序（2026-11-30）**：DFX 面板的选择器把**未归档会话排在前面**。归档状态不在会话目录里，而在 DSH Workspace 注册表 `~/.dsh/storages/workspace.json` 的 `global.archivedSessionIds`；host 侧读取它，排序时先按归档位、再按最近活跃。注册表缺失或结构变化只影响排序，不会让列表为空。归档会话仍然可达，只是排在后面。
