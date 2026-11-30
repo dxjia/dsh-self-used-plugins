@@ -40,8 +40,8 @@ export class GenuiCompiler {
 
   constructor() {
     const catalog = new CatalogConfig(basicCatalog)
-    const vega = new CatalogConfig(createChartCatalogSchema())
-    const generator = new A2uiGenerator([catalog, vega])
+    const chart = new CatalogConfig(createChartCatalogSchema())
+    const generator = new A2uiGenerator([catalog, chart])
     this.processor = generator.createProcessor(
       { '1.0': { supportedCatalogIds: [basicCatalog.id, CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID] } },
       new ExpressFormatFactory(),

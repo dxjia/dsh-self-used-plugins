@@ -2,7 +2,6 @@
 import { join } from 'node:path'
 import { defineConfig, Rolldown, type TsdownPlugin, type UserConfig } from 'tsdown'
 
-const NODE_STUB = join(import.meta.dirname, 'src/client/chart/node-stub.ts')
 
 const PACKAGE_ID = 'dsh-genui-metered'
 
@@ -108,15 +107,15 @@ function asyncChunkRequire(): TsdownPlugin {
 const client: UserConfig = {
   alias: {
     'zod-typert': 'zod',
-    canvas: NODE_STUB,
-    encoding: NODE_STUB,
-    fs: NODE_STUB,
-    http: NODE_STUB,
-    https: NODE_STUB,
-    punycode: NODE_STUB,
-    stream: NODE_STUB,
-    url: NODE_STUB,
-    zlib: NODE_STUB,
+
+
+
+
+
+
+
+
+
   },
   name: `${PACKAGE_ID}/client`,
   entry: { client: 'src/client/index.ts' },

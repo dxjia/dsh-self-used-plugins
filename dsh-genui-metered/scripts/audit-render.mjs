@@ -21,8 +21,8 @@ const flag = (name, fallback) => {
   return index >= 0 && args[index + 1] ? args[index + 1] : fallback
 }
 
-const a2uiRoot = flag('--a2ui', process.env.A2UI_ROOT ?? '/Users/piggyguy/workspace/selfBranch/opencode/00_generative_ui/01_reference/02_A2UI')
-const examplesDir = join(a2uiRoot, 'catalogs/basic/v1/examples')
+const a2uiRoot = flag('--a2ui', process.env.A2UI_ROOT ?? '')
+const examplesDir = a2uiRoot === '' ? '' : join(a2uiRoot, 'catalogs/basic/v1/examples')
 if (!existsSync(examplesDir)) {
   console.error('examples not found:', examplesDir)
   console.error('pass --a2ui <repo> or set A2UI_ROOT')
