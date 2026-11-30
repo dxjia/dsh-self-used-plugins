@@ -1,7 +1,14 @@
 /** Export one rendered surface as Express DSL, A2UI JSON, or a PNG image. */
 import { toPng } from 'html-to-image'
-import { LEGACY_CHART_COMPONENT } from '../chart/spec.ts'
 import type { GenuiMeta } from './meta.ts'
+
+/**
+ * Must stay a literal here: importing the shared contract module would make it
+ * shared with the lazily loaded renderer chunk, and the bundler would emit a
+ * synchronous cross-chunk require that the client loader cannot resolve.
+ * Kept in sync with LEGACY_CHART_COMPONENT in src/chart/spec.ts.
+ */
+const LEGACY_CHART_COMPONENT = 'VegaChart'
 
 /** File System Access API surface; absent in unsupported browsers. */
 interface SaveFilePickerOptions {

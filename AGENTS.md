@@ -23,3 +23,18 @@
 ### 判定标准
 
 一个改动是否合规，用这个问题检验：**"如果明天把这个组件换成另一个渲染库，模型侧要改一个字吗？"** 要改，说明契约泄漏了，退回去先抽象。
+## 客户端构建约束（硬性）
+
+DSH 客户端 loader 用 `window.__ModuleLoader__.load({ id, chunk, factory })` 注册产物，**入口只能同步 require 外部依赖（react 等），不能同步 require 同包的其他 chunk**。
+
+- **禁止**：入口 chunk（`lib/client.js`）导入被懒加载 chunk（`lib/client.SurfaceHost.js`）**共享**的模块。打包器会把该模块拆成独立 chunk（如 `client.spec.js`），并在入口留下 `require("./client.spec.js")`——运行时直接失败，而单元测试与构建都不会报错。
+- 判定方法：构建后必须满足
+
+  ```sh
+  grep -c 'require("\./client' lib/client.js   # 必须为 0
+  ```
+
+- 想共享**常量或类型**：各 chunk 各自定义/内联，注明同源即可。
+- 想共享**逻辑**：放进懒加载 chunk（`SurfaceHost` 那一侧），入口不要 import。
+- 也不要用动态 `import()` 做跨层懒加载：二层 chunk hop 已被实测证明不可靠。
+
