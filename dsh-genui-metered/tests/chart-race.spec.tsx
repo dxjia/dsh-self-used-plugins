@@ -36,7 +36,7 @@ it('keeps the latest async embed after a rapid tab switch', async () => {
     resolveEmbed = undefined
     await act(async () => { release(); await new Promise(r => setTimeout(r, 20)) })
   }
-  const chart = container.querySelector('dsh-genui-vega-chart')
+  const chart = container.querySelector('dsh-genui-chart')
   const svgs = chart ? [...chart.querySelectorAll('svg')] : []
   expect(svgs.length).toBe(1)
   await act(async () => { root.unmount() })

@@ -305,8 +305,8 @@ export function polishVegaSpec(vega: Record<string, unknown>, intent: ChartInten
 }
 
 /** Renders one Vega-Lite spec from the surface node; embeds once measurable. */
-export class GenuiVegaChartElement extends A2uiLitElement {
-  static readonly tagName = 'dsh-genui-vega-chart'
+export class GenuiChartElement extends A2uiLitElement {
+  static readonly tagName = 'dsh-genui-chart'
 
   static override styles = css`
     :host { display: block; width: 100%; }

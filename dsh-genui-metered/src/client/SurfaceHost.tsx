@@ -1,4 +1,4 @@
-/** Self-contained lazy renderer chunk: basic catalog, VegaChart element, vega runtime. */
+/** Self-contained lazy renderer chunk: basic catalog, chart element, vega runtime. */
 import { useEffect, useState } from 'react'
 import { Catalog, MessageProcessor } from '@a2ui/web_core'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
@@ -6,26 +6,32 @@ import { A2uiSurface, MarkdownContext, type ReactCatalogComponent } from '@a2ui/
 import { renderMarkdown } from '@a2ui/markdown-it'
 import type { GenuiActionPayload } from '../remote.ts'
 import type { GenuiMeta } from './meta.ts'
-import { VegaChartApi, VEGACHART_CATALOG_ID } from '../chart/api.ts'
-import { GenuiVegaChartElement } from './chart/element.ts'
+import { CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID, ChartApi, LegacyChartApi } from '../chart/api.ts'
+import { GenuiChartElement } from './chart/element.ts'
 
-if (typeof customElements !== 'undefined' && !customElements.get(GenuiVegaChartElement.tagName)) {
-  customElements.define(GenuiVegaChartElement.tagName, GenuiVegaChartElement)
+if (typeof customElements !== 'undefined' && !customElements.get(GenuiChartElement.tagName)) {
+  customElements.define(GenuiChartElement.tagName, GenuiChartElement)
 }
 
-/** Renderer-face VegaChart catalog; a web component so tabs and columns can host it. */
-const vegaCatalog = new Catalog(
-  VEGACHART_CATALOG_ID,
-  '1.0',
-  [{ ...VegaChartApi, tagName: GenuiVegaChartElement.tagName, element: GenuiVegaChartElement }],
-  [],
-  {
-    schemaUri: 'https://json-schema.org/draft/2020-12/schema',
-    schemaId: VEGACHART_CATALOG_ID,
-    title: 'A2UI VegaChart Catalog',
-    description: 'Catalog for rendering Vega-Lite charts in A2UI surfaces.',
-  },
-)
+/** Implementation entries for both the current and pre-rename component names. */
+const chartComponents = [ChartApi, LegacyChartApi].map(api => ({
+  ...api,
+  tagName: GenuiChartElement.tagName,
+  element: GenuiChartElement,
+}))
+
+const catalogMeta = (catalogId: string) => ({
+  schemaUri: 'https://json-schema.org/draft/2020-12/schema',
+  schemaId: catalogId,
+  title: 'Chart Catalog',
+  description: 'Catalog for rendering neutral chart specs in A2UI surfaces.',
+})
+
+/** Current chart catalog; a web component so tabs and columns can host it. */
+const chartCatalog = new Catalog(CHART_CATALOG_ID, '1.0', chartComponents, [], catalogMeta(CHART_CATALOG_ID))
+
+/** Same renderer under the legacy id, so pre-rename cards still resolve. */
+const legacyChartCatalog = new Catalog(LEGACY_CHART_CATALOG_ID, '1.0', chartComponents, [], catalogMeta(LEGACY_CHART_CATALOG_ID))
 
 /** Read one action payload from the renderer's action listener shape. */
 interface RendererAction {
@@ -45,7 +51,7 @@ export interface SurfaceHostProps {
 /** Render one surface from persisted wire messages; replay needs no host state. */
 export function SurfaceHost({ meta, onAction }: SurfaceHostProps) {
   const [processor] = useState(() => {
-    const instance = new MessageProcessor<ReactCatalogComponent>([basicCatalog, vegaCatalog], (action: RendererAction) => {
+    const instance = new MessageProcessor<ReactCatalogComponent>([basicCatalog, chartCatalog, legacyChartCatalog], (action: RendererAction) => {
       onAction({
         name: action.name,
         surfaceId: action.surfaceId,

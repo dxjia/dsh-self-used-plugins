@@ -557,14 +557,4 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 
 ### 追加：图表渲染风格系统（2026-11-30）
 
-### 追加：中立图表契约与 adapter 层（2026-11-30）
-
-问题：模型直接输出 Vega-Lite spec，等于把渲染库格式当成模型契约——抽象泄漏。它导致换库必须改 skill、改已持久化记录，且模型会被诱导写出 `cornerRadius`/`layer`/`innerRadius` 这类库内部概念。
-
-**契约**：`src/chart/spec.ts` 定义 `ChartSpec`——`kind`（bar/line/area/scatter/bubble/pie/donut/candle）+ `data` + `x`/`y`/`value`/`series`/`size` + `sort`/`title`。`parseChartSpec` 严格校验（未知 kind、缺必需通道、空数据、candle 缺 OHLC 一律拒绝），**未声明的库特有键被丢弃而非透传**。
-
-**适配**：`src/client/chart/adapters/vega.ts` 把 ChartSpec 翻成裸 Vega-Lite（只决定 mark 与 encoding），样式仍由此前的 theme/decorate/polish 负责。渲染器按格式路由：有 `kind` 走中立路径，否则若像 Vega-Lite 记录则走 legacy 路径——**历史卡片继续可渲染**。
-
-**收益**：skill 不再出现 Vega-Lite 字样（文中计数为 0），模型契约从此稳定；接入新库只需新增 `adapters/<lib>.ts` + 一个开关，skill、持久化格式、测试均不动。
-
-**已知边界**：雷达图仍缺——Vega-Lite 不支持极坐标折线，等新 adapter（如 ECharts）落地后再纳入 `kind: 'radar'`。
+**组件名去库化（2026-11-30）**：`VegaChart` 这个名字把库绑进了模型契约，按 AGENTS.md 的判定标准必须改。现主名为 `Chart`，catalog id 改为 `urn:dsh-genui-metered:catalog:chart:v1`（不指向任何库）。兼容策略：渲染器同时注册**两个 catalog**（新 id 与旧 vegachart id），每个 catalog 内注册 **两个组件名**（`Chart`、`VegaChart`），因此旧记录零迁移即可继续渲染；host 侧校验也同时接受两个 catalog id。端到端实测：中立 spec 与旧记录各渲染出正常图表。

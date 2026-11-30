@@ -23,7 +23,7 @@ it('renders the chart of a non-initial tab after switching tabs', async () => {
   await act(async () => { buttons[1]?.click() })
   await act(async () => { await new Promise(r => setTimeout(r, 400)) })
   expect(buttons[1]?.getAttribute('aria-selected')).toBe('true')
-  const chart = container.querySelector('dsh-genui-vega-chart')
+  const chart = container.querySelector('dsh-genui-chart')
   expect(chart).not.toBeNull()
   expect(chart?.querySelector('svg')).not.toBeNull()
   expect(chart?.querySelector('.chart-fallback')).toBeNull()

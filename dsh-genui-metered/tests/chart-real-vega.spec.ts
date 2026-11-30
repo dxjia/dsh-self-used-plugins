@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Real vega 6 runtime (no mock) compiles the real tabbed ranking card specs. */
+/** Real runtime (no mock): legacy Vega-Lite records persisted before the rename still render. */
 import { expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

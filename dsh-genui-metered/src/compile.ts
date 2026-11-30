@@ -2,7 +2,7 @@
 import { A2uiError, A2uiGenerator, CatalogConfig, ExpressFormatFactory } from '@a2ui/agent'
 import type { AgentToRendererMessage } from '@a2ui/agent'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
-import { createVegaCatalogSchema, VEGACHART_CATALOG_ID } from './chart/api.ts'
+import { CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID, createChartCatalogSchema } from './chart/api.ts'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 
 /** Expected invalid-spec failure; keeps a stable code on the tool result. */
@@ -40,10 +40,10 @@ export class GenuiCompiler {
 
   constructor() {
     const catalog = new CatalogConfig(basicCatalog)
-    const vega = new CatalogConfig(createVegaCatalogSchema())
+    const vega = new CatalogConfig(createChartCatalogSchema())
     const generator = new A2uiGenerator([catalog, vega])
     this.processor = generator.createProcessor(
-      { '1.0': { supportedCatalogIds: [basicCatalog.id, VEGACHART_CATALOG_ID] } },
+      { '1.0': { supportedCatalogIds: [basicCatalog.id, CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID] } },
       new ExpressFormatFactory(),
     )
   }

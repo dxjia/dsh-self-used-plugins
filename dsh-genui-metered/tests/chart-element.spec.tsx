@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 /** VegaChart element surface: tag name and color decoration. */
 import { describe, expect, it } from 'vitest'
-import { GenuiVegaChartElement } from '../src/client/chart/element.ts'
+import { GenuiChartElement } from '../src/client/chart/element.ts'
 
-describe('GenuiVegaChartElement', () => {
+describe('GenuiChartElement', () => {
   it('declares a stable custom element tag', () => {
-    expect(GenuiVegaChartElement.tagName).toBe('dsh-genui-vega-chart')
+    expect(GenuiChartElement.tagName).toBe('dsh-genui-chart')
     expect(typeof customElements).toBe('object')
   })
 })
