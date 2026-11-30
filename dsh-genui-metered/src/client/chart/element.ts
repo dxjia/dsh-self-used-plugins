@@ -18,6 +18,13 @@ echarts.use([
 /** Default chart height when the surface does not specify one. */
 const DEFAULT_HEIGHT = 290
 
+/** The slice of the ECharts instance this element uses. */
+interface ChartInstance {
+  setOption: (option: unknown) => void
+  resize: () => void
+  dispose: () => void
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -32,10 +39,12 @@ export class GenuiChartElement extends A2uiLitElement {
     .chart-fallback { font-size: 12px; padding: 8px; color: inherit; }
   `
 
-  private chart: { setOption: (option: unknown) => void; resize: () => void; dispose: () => void } | undefined
+  private chart: ChartInstance | undefined
   private resizeObserver: ResizeObserver | undefined
   private containerWidth = 0
   private hasValidDimensions = false
+  /** Identity of the currently drawn spec, so a resize does not rebuild it. */
+  private renderedKey: string | undefined
 
   private get resolvedSpec(): Record<string, unknown> | null {
     const raw = this.controller?.props?.spec
@@ -125,8 +134,14 @@ export class GenuiChartElement extends A2uiLitElement {
     // Neutral specs render directly; records persisted before the swap are
     // translated on the fly so no second chart runtime is needed.
     const spec = parseChartSpec(raw) ?? fromLegacyVega(raw)
+    const key = spec === undefined ? undefined : JSON.stringify(spec) + '|' + String(this.resolvedHeight)
+    if (spec !== undefined && this.chart !== undefined && key === this.renderedKey) {
+      // Only the box changed: resizing keeps the chart and skips the animation.
+      try { this.chart.resize(); return } catch { /* fall through and rebuild */ }
+    }
     this.chart?.dispose()
     this.chart = undefined
+    this.renderedKey = undefined
     container.replaceChildren()
     if (spec === undefined) {
       const fallback = document.createElement('div')
@@ -140,7 +155,8 @@ export class GenuiChartElement extends A2uiLitElement {
     try {
       const instance = echarts.init(container, undefined, { renderer: 'svg', width, height: this.resolvedHeight })
       instance.setOption(toEchartsOption(spec, theme) as never)
-      this.chart = instance as unknown as typeof this.chart
+      this.chart = instance as unknown as ChartInstance
+      this.renderedKey = key
     } catch (error) {
       container.replaceChildren()
       const fallback = document.createElement('div')
