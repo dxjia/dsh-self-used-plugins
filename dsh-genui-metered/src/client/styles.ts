@@ -57,6 +57,29 @@ const CSS = `
   --a2ui-color-primary-light: var(--dsw-alias-brand-fill, var(--dsw-alias-brand-text, #2f6fed));
   color: var(--dsw-alias-label-primary, #101828);
 }
+/* Markdown tables arrive from Text with no styling at all: cells get 1px of
+   padding and share the body font, so a table reads as run-together text. The
+   model writes tables often, so give them the same quiet treatment as charts. */
+.dsh-genui-metered-surface table {
+  width: 100%;
+  margin: 6px 0;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.dsh-genui-metered-surface th,
+.dsh-genui-metered-surface td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+.dsh-genui-metered-surface th {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary);
+}
+.dsh-genui-metered-surface tbody tr:last-child td { border-bottom: 0; }
+.dsh-genui-metered-surface table code { font-size: 11px; }
 /* The A2UI image element sizes itself from an inner img that uses
    max-width:100%, so inside a centre-aligned column the two widths depend on
    each other and both collapse to zero. Giving the host element an explicit
