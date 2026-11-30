@@ -557,14 +557,14 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 
 ### 追加：图表渲染风格系统（2026-11-30）
 
-参考 `chart-styles-reference` 的 9 类图表（深浅各一套），把渲染风格收敛为一套设计系统。
+### 追加：中立图表契约与 adapter 层（2026-11-30）
 
-**主题层** `src/client/chart/theme.ts`：从宿主 CSS 变量取表面色，按亮度判定明暗（不依赖专用标志位），产出 `ChartTheme`（文字/网格/调色板/主系列渐变/涨跌色/tooltip 配色）与 `chartConfig`（无 domain 线、无刻度、极淡网格、方形 legend、`style.cell.stroke: transparent` 去掉绘图区边框）。
+问题：模型直接输出 Vega-Lite spec，等于把渲染库格式当成模型契约——抽象泄漏。它导致换库必须改 skill、改已持久化记录，且模型会被诱导写出 `cornerRadius`/`layer`/`innerRadius` 这类库内部概念。
 
-**按 mark 分派的美化**（`decorateSpec`）：bar 单系列渐变填充、多系列调色板；line 平滑 + 单系列自动叠 area 淡色底（clip 到绘图区）；point/circle 半透明、主题色；arc 环形（innerRadius 62、padAngle、cornerRadius 4）；rect/rule 为 K 线留出圆角与细影线。
+**契约**：`src/chart/spec.ts` 定义 `ChartSpec`——`kind`（bar/line/area/scatter/bubble/pie/donut/candle）+ `data` + `x`/`y`/`value`/`series`/`size` + `sort`/`title`。`parseChartSpec` 严格校验（未知 kind、缺必需通道、空数据、candle 缺 OHLC 一律拒绝），**未声明的库特有键被丢弃而非透传**。
 
-**编译期修正**（关键）：Vega-Lite 6 把 bar 编译成外层 group，`cornerRadius` 落在 group 上永不渲染——所以圆角必须写在**编译后的 Vega rect** 上（`polishVegaSpec`）。另外两个必须处理的坑：
-1. Vega-Lite 对离散轴会生成 `x_step: 20` 的 width signal，把绘图区压成“类别数×20”的窄条；解法是在**编译前**给 spec 设像素 width，signal 便不再生成。
-2. Vega 的绘图区边框来自 `config.style.cell.stroke`（默认 #ddd），只删 mark 上的 stroke 无效。
+**适配**：`src/client/chart/adapters/vega.ts` 把 ChartSpec 翻成裸 Vega-Lite（只决定 mark 与 encoding），样式仍由此前的 theme/decorate/polish 负责。渲染器按格式路由：有 `kind` 走中立路径，否则若像 Vega-Lite 记录则走 legacy 路径——**历史卡片继续可渲染**。
 
-**验证方式**：用 headless Chromium 渲染代表性 spec 并截图（深/浅各一张），逐轮对照参考图修正——期间依次修掉白底、宽度塌缩、group 边框、轴标题、面积溢出。
+**收益**：skill 不再出现 Vega-Lite 字样（文中计数为 0），模型契约从此稳定；接入新库只需新增 `adapters/<lib>.ts` + 一个开关，skill、持久化格式、测试均不动。
+
+**已知边界**：雷达图仍缺——Vega-Lite 不支持极坐标折线，等新 adapter（如 ECharts）落地后再纳入 `kind: 'radar'`。

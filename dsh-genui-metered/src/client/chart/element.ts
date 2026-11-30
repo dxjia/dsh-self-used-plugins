@@ -4,6 +4,8 @@ import { A2uiLitElement } from '@a2ui/web_core/v1_0'
 import { compile } from 'vega-lite'
 import vegaEmbed from 'vega-embed'
 import { chartConfig, readChartTheme, type ChartTheme } from './theme.ts'
+import { isLegacyVegaSpec, parseChartSpec } from '../../chart/spec.ts'
+import { toVegaLite } from './adapters/vega.ts'
 
 /** Default chart height when the surface does not specify one. */
 const DEFAULT_HEIGHT = 290
@@ -412,7 +414,17 @@ export class GenuiVegaChartElement extends A2uiLitElement {
     this.view = undefined
     container.replaceChildren()
     const theme = readChartTheme()
-    const decorated = decorateSpec(spec, theme)
+    // Route the two accepted formats: the neutral ChartSpec the model is asked
+    // for, and the raw Vega-Lite maps persisted by older sessions.
+    const neutral = parseChartSpec(spec)
+    const baseSpec = neutral !== undefined
+      ? toVegaLite(neutral, theme)
+      : isLegacyVegaSpec(spec) ? spec : undefined
+    if (baseSpec === undefined) {
+      container.textContent = 'chart spec is neither a ChartSpec nor a Vega-Lite spec'
+      return
+    }
+    const decorated = decorateSpec(baseSpec, theme)
     // Compile to Vega first so mark-level polish (bar rounding, series colour)
     // can be written where it actually paints; fall back to the Vega-Lite spec
     // when the model's spec does not compile.
