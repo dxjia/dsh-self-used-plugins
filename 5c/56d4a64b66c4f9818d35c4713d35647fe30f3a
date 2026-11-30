@@ -1,0 +1,38 @@
+dsh-genui-metered/scripts/audit-render.mjs
+  s_1133d5081b0b1b::t_88daeecc1ef86c 1-180
+dsh-genui-metered/src/client/styles.ts
+  s_1133d5081b0b1b::t_792d5b25a56df1 50-57
+  s_1133d5081b0b1b::t_6104d40d8e6876 40-49,58-59
+dsh-genui-metered/DESIGN.md
+  s_1133d5081b0b1b::t_00ce19937b32b5 560-568
+dsh-genui-metered/package.json
+  s_1133d5081b0b1b::t_3aeef034a6994e 36-37
+dsh-genui-metered/src/client/SurfaceHost.tsx
+  s_1133d5081b0b1b::t_4a1d3315a7ce11 77-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.11",
+  "base_commit_sha": "5c56d4a64b66c4f9818d35c4713d35647fe30f3a",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4.1-flash":{"additions":391,"deletions":46}},
+        "stats_total_additions": 391,
+        "stats_total_deletions": 46
+      }
+    }
+  }
+}
