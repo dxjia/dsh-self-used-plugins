@@ -46,9 +46,27 @@
 
 ---
 
+## genui-metered：移除 Vega 运行时（体积）
+
+**状态**：待做——当前 Vega 与 ECharts 并存
+
+**现象**：切换到 ECharts 后，为了让历史 Vega-Lite 记录继续可渲染，两条路径并存，renderer chunk 达 **4.8MB / gzip 1141KB**。纯 ECharts 预计可降到约 2MB。
+
+**为什么暂不删**：历史记录里存的是 Vega-Lite spec，直接删 Vega 会让老卡片无法渲染——这是不可接受的回归。必须先做转换并验证覆盖率。
+
+**做法**：
+1. 写 `legacyVegaToChartSpec(spec)`：覆盖模型实际写过的子集（`mark` + `encoding.x/y/color/size` + `sort` + `tooltip`，arc→donut，circle→bubble，layer(rule+bar)→candle）；
+2. 用真实历史会话统计转换成功率，要求接近 100% 才可删 Vega；
+3. 转换失败的记录降级为明确提示，而不是静默空白；
+4. 删除 `adapters/vega.ts` 与 vega/vega-lite/vega-embed 依赖，重新量体积。
+
+**注意**：不要再引入动态 import 来懒加载 Vega——二层 chunk hop 在客户端 loader 上已验证不可靠。
+
+---
+
 ## genui-metered：渲染库可选化（Vega → ECharts）
 
-**状态**：架构已就绪，未实施
+**状态**：已实施（ECharts 为默认，Vega 仅服务历史记录）
 
 图表已收敛为「中立契约 + adapter」（见仓库 AGENTS.md），换库不需要改模型契约、skill、持久化格式或既有测试。当前只实现了 `adapters/vega.ts`。
 

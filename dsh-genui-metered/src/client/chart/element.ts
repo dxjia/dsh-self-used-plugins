@@ -3,9 +3,22 @@ import { css, html, type PropertyValues } from 'lit'
 import { A2uiLitElement } from '@a2ui/web_core/v1_0'
 import { compile } from 'vega-lite'
 import vegaEmbed from 'vega-embed'
+import * as echarts from 'echarts/core'
+import { BarChart, CandlestickChart, LineChart, PieChart, ScatterChart } from 'echarts/charts'
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import { SVGRenderer } from 'echarts/renderers'
+import { toEchartsOption } from './adapters/echarts.ts'
 import { chartConfig, readChartTheme, type ChartTheme } from './theme.ts'
 import { isLegacyVegaSpec, parseChartSpec } from '../../chart/spec.ts'
 import { toVegaLite } from './adapters/vega.ts'
+
+echarts.use([
+  BarChart, LineChart, PieChart, ScatterChart, CandlestickChart,
+  GridComponent, TooltipComponent, LegendComponent, SVGRenderer,
+])
+
+/** Which adapter renders neutral charts; archived Vega-Lite records always use Vega. */
+export const CHART_RENDERER: 'echarts' | 'vega' = 'echarts'
 
 /** Default chart height when the surface does not specify one. */
 const DEFAULT_HEIGHT = 290
@@ -315,6 +328,7 @@ export class GenuiChartElement extends A2uiLitElement {
   `
 
   private view: { finalize: () => void } | undefined
+  private chart: { setOption: (option: unknown) => void; resize: () => void; dispose: () => void } | undefined
   private resizeObserver: ResizeObserver | undefined
   private containerWidth = 0
   private hasValidDimensions = false
@@ -360,6 +374,8 @@ export class GenuiChartElement extends A2uiLitElement {
     this.hasValidDimensions = false
     this.view?.finalize()
     this.view = undefined
+    this.chart?.dispose()
+    this.chart = undefined
     this.container?.replaceChildren()
   }
 
@@ -404,6 +420,27 @@ export class GenuiChartElement extends A2uiLitElement {
     requestAnimationFrame(() => { check(0) })
   }
 
+  /** Render one neutral chart with ECharts (synchronous, no async races). */
+  private renderEcharts(spec: NonNullable<ReturnType<typeof parseChartSpec>>, theme: ChartTheme, container: HTMLElement): void {
+    this.view?.finalize()
+    this.view = undefined
+    this.chart?.dispose()
+    this.chart = undefined
+    container.replaceChildren()
+    const width = this.measuredWidth(container)
+    try {
+      const instance = echarts.init(container, undefined, { renderer: 'svg', width, height: this.resolvedHeight })
+      instance.setOption(toEchartsOption(spec, theme))
+      this.chart = instance as unknown as typeof this.chart
+    } catch (error) {
+      container.replaceChildren()
+      const fallback = document.createElement('div')
+      fallback.className = 'chart-fallback'
+      fallback.textContent = 'chart render failed: ' + String(error)
+      container.append(fallback)
+    }
+  }
+
   private async renderChart(): Promise<void> {
     const spec = this.resolvedSpec
     const container = this.container
@@ -414,12 +451,19 @@ export class GenuiChartElement extends A2uiLitElement {
     this.view = undefined
     container.replaceChildren()
     const theme = readChartTheme()
-    // Route the two accepted formats: the neutral ChartSpec the model is asked
-    // for, and the raw Vega-Lite maps persisted by older sessions.
+    // Neutral specs render through ECharts; archived Vega-Lite maps keep the
+    // Vega path so old cards still work.
     const neutral = parseChartSpec(spec)
-    const baseSpec = neutral !== undefined
-      ? toVegaLite(neutral, theme)
-      : isLegacyVegaSpec(spec) ? spec : undefined
+    let baseSpec: Record<string, unknown> | undefined
+    if (neutral !== undefined) {
+      if (CHART_RENDERER === 'echarts') {
+        this.renderEcharts(neutral, theme, container)
+        return
+      }
+      baseSpec = toVegaLite(neutral, theme)
+    } else if (isLegacyVegaSpec(spec)) {
+      baseSpec = spec
+    }
     if (baseSpec === undefined) {
       container.textContent = 'chart spec is neither a ChartSpec nor a Vega-Lite spec'
       return
