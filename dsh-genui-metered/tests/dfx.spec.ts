@@ -89,6 +89,37 @@ describe('DfxRecorder', () => {
     expect(summary.extraSteps).toBe(0)
   })
 
+  it('keeps interaction counts and message tokens when replaying from the stream', async () => {
+    const dir = await tempDir()
+    const sessionsDir = await tempDir()
+    const sid = 'action-replay'
+    const meta = { version: '1.0', surfaceId: 's', catalogId: 'c', messages: [{}], title: null }
+    // interactions live only in the DFX jsonl, because the stream has no mode
+    await mkdir(dir, { recursive: true })
+    await appendFile(join(dir, sid + '.jsonl'), [
+      JSON.stringify({ ts: 1, sessionId: sid, kind: 'action', detail: { mode: 'followup' } }),
+      JSON.stringify({ ts: 2, sessionId: sid, kind: 'action', detail: { mode: 'steer' } }),
+    ].join('\n') + '\n')
+    const events = [
+      { type: 'plugin:a2ui-genui/surface', seq: 0, time: 10, data: { callId: 'c1', meta, dslTokens: 20 } },
+      {
+        type: 'user/message',
+        seq: 1,
+        time: 11,
+        data: { role: 'user', source: { kind: 'genui-action' }, content: [{ type: 'text', text: '[genui-action] surface=s action=submit' }] },
+      },
+      { type: 'assistant/message', seq: 2, time: 12, data: { turn: 1, step: 1, usage } },
+    ]
+    const raw = events.map(e => JSON.stringify(e)).join('\n') + '\n'
+    mkdirSync(join(sessionsDir, sid), { recursive: true })
+    writeFileSync(join(sessionsDir, sid, 'session.v4.jsonl.zstd'), execFileSync('zstd', ['-c'], { input: raw }))
+    const summary = await new DfxRecorder(dir, sessionsDir).summarize(sid)
+    expect(summary.actionFollowups).toBe(1)
+    expect(summary.actionSteers).toBe(1)
+    expect(summary.estimated.actionMessages).toBeGreaterThan(0)
+    expect(summary.renders).toBe(1)
+  })
+
   it('marks steps without adapter usage as missing', async () => {
     const recorder = new DfxRecorder(await tempDir())
     recorder.ingest('s2', event('assistant/message', { turn: 1, step: 1 }, 1))

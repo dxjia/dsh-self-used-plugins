@@ -16,7 +16,7 @@ import { A2UI_SKILL_CONTENT, A2UI_SKILL_DESCRIPTION } from './skill-content.ts'
 import { GENUI_RECORD_TYPE } from './record.ts'
 
 /** Session event types the DFX recorder folds; every other line is skipped without parsing. */
-const FOLDED_EVENT_TYPES = new Set(['turn/start', 'tool/call', 'tool/result', 'assistant/message', GENUI_RECORD_TYPE])
+const FOLDED_EVENT_TYPES = new Set(['turn/start', 'tool/call', 'tool/result', 'assistant/message', 'user/message', GENUI_RECORD_TYPE])
 import { readGenuiMeta } from './client/meta.ts'
 
 /** One persisted DFX record; the JSONL stream is the offline replay source. */
@@ -101,6 +101,20 @@ function emptyFold(): SessionFold {
   }
 }
 
+/** Flatten message content parts into plain text. */
+function extractText(content: unknown): string {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  const parts: string[] = []
+  for (const part of content) {
+    if (typeof part === 'string') { parts.push(part); continue }
+    if (part !== null && typeof part === 'object' && typeof (part as { text?: unknown }).text === 'string') {
+      parts.push((part as { text: string }).text)
+    }
+  }
+  return parts.join('\n')
+}
+
 /** Heuristic text price under the harness token-meter estimator. */
 export function estimateText(text: string): number {
   return estimateContent([{ type: 'text', text }])
@@ -125,6 +139,8 @@ export class DfxRecorder {
   private readonly dir: string
   private readonly sessionsDir: string
   private persistEnabled = true
+  /** True while folding a replayed stream, where actions come from the jsonl. */
+  private replaying = false
   private readonly resident = residentOverheadEstimate()
   private readonly skillBody = estimateText(A2UI_SKILL_CONTENT)
   private readonly resultRender = estimateText(RESULT_RENDER_SAMPLE)
@@ -269,6 +285,19 @@ export class DfxRecorder {
       case 'turn/start':
         if (turn !== undefined) fold.turns.add(turn)
         break
+      case 'user/message': {
+        // The stream does not carry the interaction mode, so counts come from the
+        // jsonl; only the message text is available here, and only on replay.
+        // Harness user/message events carry source and content at the top of data;
+        // some versions nest them under message, so accept either shape.
+        const nested = data.message as { source?: { kind?: string }; content?: unknown } | undefined
+        const source = (data.source as { kind?: string } | undefined)?.kind ?? nested?.source?.kind
+        if (this.replaying && source === 'genui-action') {
+          const text = extractText(data.content ?? nested?.content)
+          if (text !== '') fold.actionMessageTokens += estimateText(text)
+        }
+        break
+      }
       case 'tool/call': {
         const name = data.name
         if (name === 'genui_render') {
@@ -357,8 +386,31 @@ export class DfxRecorder {
 
   private async replay(sessionId: string): Promise<void> {
     const file = this.locateSessionFile(sessionId)
-    if (file !== undefined && await this.replayFromStream(sessionId, file)) return
+    if (file !== undefined && await this.replayFromStream(sessionId, file)) {
+      // Interaction modes only exist in the DFX jsonl, so merge them back in.
+      await this.replayActions(sessionId)
+      return
+    }
     await this.replayJsonl(sessionId)
+  }
+
+  /** Top up interaction counts from the persisted action records. */
+  private async replayActions(sessionId: string): Promise<void> {
+    const fold = this.fold(sessionId)
+    let text: string
+    try {
+      text = await readFile(join(this.dir, sessionId + '.jsonl'), 'utf8')
+    } catch { return }
+    for (const line of text.split('\n')) {
+      if (line === '') continue
+      let record: DfxRecord
+      try { record = JSON.parse(line) as DfxRecord } catch { continue }
+      if (record.kind !== 'action') continue
+      const mode = record.detail?.mode
+      if (mode === 'followup') fold.actionFollowups += 1
+      else if (mode === 'steer') fold.actionSteers += 1
+      else fold.silentActions += 1
+    }
   }
 
   /** Locate one session's raw event-stream file across work-directory slugs. */
@@ -382,7 +434,9 @@ export class DfxRecorder {
    */
   private async replayFromStream(sessionId: string, file: string): Promise<boolean> {
     const previous = this.persistEnabled
+    const wasReplaying = this.replaying
     this.persistEnabled = false
+    this.replaying = true
     try {
       await new Promise<void>((resolve, reject) => {
         const child = spawn('zstd', ['-d', '-c', file], { stdio: ['ignore', 'pipe', 'ignore'] })
@@ -405,6 +459,7 @@ export class DfxRecorder {
       return false
     } finally {
       this.persistEnabled = previous
+      this.replaying = wasReplaying
     }
   }
 

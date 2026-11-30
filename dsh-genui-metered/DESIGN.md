@@ -556,3 +556,4 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 为使 Express 可导出，`genui_render` 现在把 `args.express` 同时写入 plugin record 的 meta 和 tool result 的 presentationMeta；`GenuiMeta.express` 为可选字段，历史记录缺失时菜单项置灰并提示。
 
 ### 追加：图表渲染风格系统（2026-11-30）
+**交互计数丢失修复（2026-11-30）**：上一轮把 `summarize` 改为优先从 session 事件流重放后，`actionFollowups/actionSteers/silentActions` 恒为 0——因为交互**模式**（followup/steer/silent）只写在 DFX jsonl 的 `action` 记录里，事件流中并不存在。修复：流重放完成后追加 `replayActions`，只从 jsonl 补这三类计数（其余仍以事件流为准，避免重复）。同时 `user/message` 此前不在流式重放的白名单里，导致回传消息的 token 也统计不到，现纳入白名单，并从该事件的 `data.source.kind === 'genui-action'` 与 `data.content` 取文本估算。实测该会话恢复为 3 次回传 / 156 tok。
