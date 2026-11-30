@@ -37,6 +37,12 @@ const CSS = `
 .dsh-genui-metered-row--error {
   color: var(--dsw-alias-label-danger, var(--dsw-alias-label-secondary));
 }
+/* The A2UI image element sizes itself from an inner img that uses
+   max-width:100%, so inside a centre-aligned column the two widths depend on
+   each other and both collapse to zero. Giving the host element an explicit
+   width restores the intrinsic aspect ratio of the image. */
+a2ui-image { display: block; width: 100%; min-width: 0; }
+a2ui-image > img { width: 100%; height: auto; }
 .dsh-genui-metered-note {
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary);
