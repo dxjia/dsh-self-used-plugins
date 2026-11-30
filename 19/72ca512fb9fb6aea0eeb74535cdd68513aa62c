@@ -1,0 +1,31 @@
+dsh-genui-metered/src/client/export.ts
+  s_1133d5081b0b1b::t_5325a0de0e1c07 5-11
+AGENTS.md
+  s_1133d5081b0b1b::t_ce3f7dc162109f 26-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.11",
+  "base_commit_sha": "1972ca512fb9fb6aea0eeb74535cdd68513aa62c",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4.1-flash":{"additions":23,"deletions":1}},
+        "stats_total_additions": 23,
+        "stats_total_deletions": 1
+      }
+    }
+  }
+}
