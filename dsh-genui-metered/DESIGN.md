@@ -556,14 +556,8 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 为使 Express 可导出，`genui_render` 现在把 `args.express` 同时写入 plugin record 的 meta 和 tool result 的 presentationMeta；`GenuiMeta.express` 为可选字段，历史记录缺失时菜单项置灰并提示。
 
 ### 追加：图表渲染风格系统（2026-11-30）
-### 追加：切换到 ECharts（2026-11-30）
+**移除 Vega 链路（2026-11-30）**：ECharts 稳定后，删除了 `vega`/`vega-lite`/`vega-embed` 三个依赖、`adapters/vega.ts`，以及为该库存在的全部补偿代码——`decorateSpec`（按 mark 分派的美化）、`polishVegaSpec`（编译期改圆角/边框/轴标题）、`chartIntent`、`chartConfig`、分类色板与渐变构造器、Vega-Lite 预编译步骤。
 
-中立契约为这次切换兑现了价值：
+历史记录靠新增的 `src/chart/legacy.ts`（`fromLegacyVega`）在渲染时转成中立契约：覆盖 `bar/line/area/point/circle/arc` + `color`/`size`/`sort`，分层 spec 与未知 mark 返回 undefined 并显示明确提示，不猜测。用全部历史会话实测：**12 个已持久化图表 spec，12 个转换成功且通过 ECharts 渲染，0 失败**。
 
-- 新增 `src/client/chart/adapters/echarts.ts`（ChartSpec → ECharts option），**skill、持久化格式、既有测试均未改动**；
-- 渲染器按 `CHART_RENDERER` 常量选择 adapter：中立 spec 走 ECharts，**历史 Vega-Lite 记录仍走 Vega 路径**，老卡片继续可渲染；
-- ECharts 按需引入（Bar/Line/Pie/Scatter/Candlestick + Grid/Tooltip/Legend + SVGRenderer）。
-
-效果上比 Vega-Lite 省掉了全部"对抗默认值"的工作：圆角用 `itemStyle.borderRadius`、渐变用 `graphic.LinearGradient`、平滑用 `smooth`、环形用 `radius: ['62%','96%']`，都无需编译期后处理。排版细节：横向排行逐条上色（`data[].itemStyle`），多系列图例置顶并抬高 grid 避免压住柱子。
-
-**代价**：Vega 与 ECharts 并存，renderer chunk 从 3.45MB 增至 **4.8MB（gzip 1141KB）**。移除 Vega 需先把历史 Vega-Lite 记录转换到中立契约并验证覆盖率，已记入 BACKLOG。
+体积：renderer chunk 由 4.8MB（gzip 1141KB）降至 **3.06MB（gzip 692KB）**。

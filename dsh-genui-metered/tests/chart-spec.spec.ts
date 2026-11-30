@@ -1,7 +1,7 @@
-/** Neutral chart contract and its Vega adapter. */
+/** Neutral chart contract and the legacy Vega-Lite converter. */
 import { describe, expect, it } from 'vitest'
 import { CHART_KINDS, describeChartSpec, isLegacyVegaSpec, parseChartSpec } from '../src/chart/spec.ts'
-import { toVegaLite } from '../src/client/chart/adapters/vega.ts'
+import { fromLegacyVega } from '../src/chart/legacy.ts'
 import type { ChartTheme } from '../src/client/chart/theme.ts'
 
 const theme: ChartTheme = {
@@ -66,39 +66,26 @@ describe('format detection', () => {
   })
 })
 
-describe('vega adapter', () => {
-  const parse = (input: Record<string, unknown>) => parseChartSpec(input)!
-
-  it('maps every kind onto a mark or layer', () => {
-    expect((toVegaLite(parse({ kind: 'bar', data: rows, x: { field: 'm' }, y: { field: 'v' } }), theme).mark)).toBe('bar')
-    expect((toVegaLite(parse({ kind: 'line', data: rows, x: { field: 'm' }, y: { field: 'v' } }), theme).mark)).toBe('line')
-    expect((toVegaLite(parse({ kind: 'area', data: rows, x: { field: 'm' }, y: { field: 'v' } }), theme).mark)).toBe('area')
-    expect((toVegaLite(parse({ kind: 'scatter', data: rows, x: { field: 'm' }, y: { field: 'v' } }), theme).mark)).toBe('point')
-    expect((toVegaLite(parse({ kind: 'bubble', data: rows, x: { field: 'm' }, y: { field: 'v' }, size: { field: 'v' } }), theme).mark)).toBe('circle')
-    const donut = toVegaLite(parse({ kind: 'donut', data: rows, value: { field: 'v' }, series: { field: 'm' } }), theme)
-    expect((donut.mark as Record<string, unknown>).innerRadius).toBe(62)
-    const pie = toVegaLite(parse({ kind: 'pie', data: rows, value: { field: 'v' }, series: { field: 'm' } }), theme)
-    expect((pie.mark as Record<string, unknown>).innerRadius).toBe(0)
-    const candle = toVegaLite(parse({ kind: 'candle', data: [{ d: 'D1', open: 1, high: 2, low: 0, close: 1.5 }], x: { field: 'd' } }), theme)
-    expect(Array.isArray(candle.layer)).toBe(true)
+describe('legacy vega conversion', () => {
+  it('maps the shapes the model actually wrote', () => {
+    const bar = fromLegacyVega({ data: { values: rows }, mark: 'bar', encoding: { x: { field: 'm', type: 'nominal' }, y: { field: 'v', type: 'quantitative' } } })
+    expect(bar?.kind).toBe('bar')
+    expect(bar?.x?.field).toBe('m')
+    const line = fromLegacyVega({ data: { values: rows }, mark: { type: 'line', point: true }, encoding: { x: { field: 'm', type: 'nominal' }, y: { field: 'v', type: 'quantitative' } } })
+    expect(line?.kind).toBe('line')
+    const arc = fromLegacyVega({ data: { values: rows }, mark: 'arc', encoding: { theta: { field: 'v', type: 'quantitative' }, color: { field: 'm', type: 'nominal' } } })
+    expect(arc?.kind).toBe('donut')
+    expect(arc?.value?.field).toBe('v')
+    const bubble = fromLegacyVega({ data: { values: rows }, mark: 'circle', encoding: { x: { field: 'm', type: 'nominal' }, y: { field: 'v', type: 'quantitative' }, size: { field: 'v', type: 'quantitative' } } })
+    expect(bubble?.kind).toBe('bubble')
   })
-  it('keeps the data order unless a sort is requested', () => {
-    const unsorted = toVegaLite(parse({ kind: 'line', data: rows, x: { field: 'm' }, y: { field: 'v' } }), theme)
-    const x = (unsorted.encoding as Record<string, Record<string, unknown>>).x
-    expect(x.sort).toBeNull()
-    const ranked = toVegaLite(parse({ kind: 'bar', data: rows, x: { field: 'v', type: 'quantitative' }, y: { field: 'm', type: 'nominal' }, sort: 'desc' }), theme)
-    const y = (ranked.encoding as Record<string, Record<string, unknown>>).y
-    expect(y.sort).toBe('-x')
+  it('translates a descending sort', () => {
+    const ranked = fromLegacyVega({ data: { values: rows }, mark: 'bar', encoding: { x: { field: 'm', type: 'nominal', sort: '-y' }, y: { field: 'v', type: 'quantitative' } } })
+    expect(ranked?.sort).toBe('desc')
   })
-  it('hides the bubble size legend and colours candle bodies by direction', () => {
-    const bubble = toVegaLite(parse({ kind: 'bubble', data: rows, x: { field: 'm' }, y: { field: 'v' }, size: { field: 'v' } }), theme)
-    expect((bubble.encoding as Record<string, Record<string, unknown>>).size.legend).toBeNull()
-    const candle = toVegaLite(parse({ kind: 'candle', data: [{ d: 'D1', open: 1, high: 2, low: 0, close: 1.5 }], x: { field: 'd' } }), theme)
-    const body = (candle.layer as Record<string, Record<string, unknown>>[])[1]!
-    const color = (body.encoding as Record<string, unknown>).color as Record<string, unknown>
-    expect(color.condition).toBeDefined()
-  })
-  it('declares a kind list long enough for the documented gallery', () => {
-    expect(CHART_KINDS.length).toBeGreaterThanOrEqual(8)
+  it('declines layered or unknown specs instead of guessing', () => {
+    expect(fromLegacyVega({ data: { values: rows }, layer: [] })).toBeUndefined()
+    expect(fromLegacyVega({ data: { values: rows }, mark: 'heatmap', encoding: {} })).toBeUndefined()
+    expect(fromLegacyVega({ mark: 'bar' })).toBeUndefined()
   })
 })

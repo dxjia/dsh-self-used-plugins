@@ -1,4 +1,4 @@
-/** Self-contained lazy renderer chunk: basic catalog, chart element, vega runtime. */
+/** Self-contained lazy renderer chunk: basic catalog, chart element, echarts runtime. */
 import { useEffect, useState } from 'react'
 import { Catalog, MessageProcessor } from '@a2ui/web_core'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'

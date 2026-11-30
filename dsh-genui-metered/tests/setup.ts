@@ -1,4 +1,4 @@
-/** jsdom gaps: constructable stylesheets and canvas 2d used by the A2UI basic catalog and vega. */
+/** jsdom gaps: constructable stylesheets and canvas 2d used by the A2UI basic catalog. */
 if (typeof CSSStyleSheet !== 'undefined' && typeof CSSStyleSheet.prototype.replaceSync !== 'function') {
   CSSStyleSheet.prototype.replaceSync = function replaceSync(): void {}
 }

@@ -1,4 +1,4 @@
-/** Browser stand-in for node builtins that vega's node-only paths require. */
+/** Browser stand-in for node builtins pulled in by bundled dependencies. */
 const noop = (): undefined => undefined
 
 class Readable {}
