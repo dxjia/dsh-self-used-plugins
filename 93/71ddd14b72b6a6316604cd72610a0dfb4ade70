@@ -1,0 +1,45 @@
+dsh-genui-metered/src/client/chart/adapters/echarts.ts
+  s_1133d5081b0b1b::t_cbe7a4c9835b34 51-53
+  s_1133d5081b0b1b::t_73700d1171d4d4 49-50,54-55,159,163,187-189,217,291
+  s_1133d5081b0b1b::t_ff4012ce1f763f 1-48,56-138,140-146,153,155-158,160-162,164-168,173-186,190-200,205-216,218-290
+  s_1133d5081b0b1b::t_c5e5f105703914 139,147-152,154,169-172,201-204
+dsh-genui-metered/DESIGN.md
+  s_1133d5081b0b1b::t_68285cec9ea9e1 559-569
+dsh-genui-metered/src/client/chart/element.ts
+  s_1133d5081b0b1b::t_a91497e2627ceb 20-22,457,459-465
+  s_1133d5081b0b1b::t_7ba1b7f99d3d2d 6-10,15-19,331,377-378,423-443,454-455,458,466
+BACKLOG.md
+  s_1133d5081b0b1b::t_27ccd185918833 49-66,69,77
+dsh-genui-metered/package.json
+  s_1133d5081b0b1b::t_4550ae5bc1f37f 114
+dsh-genui-metered/tests/chart-echarts.spec.ts
+  s_1133d5081b0b1b::t_9010d672de198a 1-83
+dsh-genui-metered/pnpm-lock.yaml
+  s_1133d5081b0b1b::t_188c9b85912b8a 123-125,1367-1369,1899-1901,2204-2206,3348-3352,3833-3834,4214-4217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.11",
+  "base_commit_sha": "9371ddd14b72b6a6316604cd72610a0dfb4ade70",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4.1-flash":{"additions":613,"deletions":34}},
+        "stats_total_additions": 613,
+        "stats_total_deletions": 34
+      }
+    }
+  }
+}
