@@ -87,7 +87,7 @@ export default class GenuiService extends TypertRemoteService {
    * @param signal - caller cancellation.
    * @returns session identifiers, newest records last.
    */
-  async dfxSessions(signal: AbortSignal): Promise<string[]> {
+  async dfxSessions(signal: AbortSignal): Promise<{ id: string; archived: boolean }[]> {
     signal.throwIfAborted()
     return this.recorder?.sessions() ?? []
   }

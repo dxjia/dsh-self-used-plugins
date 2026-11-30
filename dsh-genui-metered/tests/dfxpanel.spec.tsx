@@ -8,7 +8,7 @@ import { DfxPanel } from '../src/client/DfxPanel.tsx'
 const t = (key: string): string => key
 const base = {
   t,
-  listSessions: async () => ['s-known', 's-gone'],
+  listSessions: async () => [{ id: 's-known', archived: false }, { id: 's-gone', archived: true }],
   loadSummary: async () => ({ error: 'unused' }),
 }
 function useSessionsStub(rows: Record<string, { displayTitle: string }>) {
@@ -46,7 +46,7 @@ describe('DfxPanel session switching', () => {
     document.body.append(container)
     const root = createRoot(container)
     await act(async () => {
-      root.render(<DfxPanel {...base} listSessions={async () => ['s-a', 's-b']} loadSummary={loadSummary as never} useSessions={useSessionsStub({})} />)
+      root.render(<DfxPanel {...base} listSessions={async () => [{ id: 's-a', archived: false }, { id: 's-b', archived: false }]} loadSummary={loadSummary as never} useSessions={useSessionsStub({})} />)
     })
     await act(async () => { await new Promise(r => setTimeout(r, 10)) })
     expect(container.textContent).toContain('111')
@@ -87,7 +87,7 @@ describe('DfxPanel picker cycle', () => {
     // open, pick an entry
     await act(async () => { input.focus() })
     await act(async () => {})
-    const item = [...container.querySelectorAll('.dsh-genui-metered-dfx__item')].find(el => el.textContent === 's-gone') as HTMLButtonElement
+    const item = [...container.querySelectorAll('.dsh-genui-metered-dfx__item')].find(el => (el.textContent ?? '').startsWith('s-gone')) as HTMLButtonElement
     await act(async () => { item.click() })
     await act(async () => {})
     expect(container.querySelector('.dsh-genui-metered-dfx__dropdown')).toBeNull()
@@ -122,7 +122,7 @@ describe('DfxPanel session labels', () => {
     expect(input.value).toBe('')
     expect(container.innerHTML).toContain('s-gone')
     // picking the unknown-title session falls back to its id in the input
-    const item = [...container.querySelectorAll('.dsh-genui-metered-dfx__item')].find(el => el.textContent === 's-gone') as HTMLButtonElement
+    const item = [...container.querySelectorAll('.dsh-genui-metered-dfx__item')].find(el => (el.textContent ?? '').startsWith('s-gone')) as HTMLButtonElement
     await act(async () => { item.click() })
     await act(async () => {})
     expect(input.value).toBe('s-gone')

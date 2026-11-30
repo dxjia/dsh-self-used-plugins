@@ -105,6 +105,8 @@ a2ui-image > img { width: 100%; height: auto; }
 .dsh-genui-metered-dfx__item { display: block; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-primary); font-size: 12px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-genui-metered-dfx__item:hover { background: var(--dsw-alias-bg-layer-2); }
 .dsh-genui-metered-dfx__item--active { color: var(--dsw-alias-brand-text); }
+.dsh-genui-metered-dfx__item--archived { color: var(--dsw-alias-label-tertiary); }
+.dsh-genui-metered-dfx__badge { margin-left: 6px; padding: 0 4px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); font-size: 10px; }
 .dsh-genui-metered-dfx__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 16px; font-size: 12px; color: var(--dsw-alias-label-primary); }
 .dsh-genui-metered-dfx__more { display: block; width: 100%; text-align: center; padding: 6px 8px; border: 0; border-top: 0.5px solid var(--dsw-alias-border-l2); background: transparent; color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: pointer; }
 .dsh-genui-metered-dfx__more:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }

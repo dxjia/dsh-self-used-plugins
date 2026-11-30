@@ -33,7 +33,7 @@ export interface GenuiRemote {
   /** @param sessionId - Session whose DFX summary is read. */
   dfxSummary: (sessionId: string, signal?: AbortSignal) => Promise<import('@deepseek-ai/dsh-typert-protocol').RemoteResult<DfxSummary>>
   /** Sessions with persisted DFX records. */
-  dfxSessions: (signal?: AbortSignal) => Promise<import('@deepseek-ai/dsh-typert-protocol').RemoteResult<string[]>>
+  dfxSessions: (signal?: AbortSignal) => Promise<import('@deepseek-ai/dsh-typert-protocol').RemoteResult<{ id: string; archived: boolean }[]>>
 }
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -133,7 +133,7 @@ export const genuiRemote = createTypertRemoteInfo({
       invocation: { kind: 'direct' },
       parameters: [],
       cancellation: { parameter: 'signal' },
-      result: codec(z.array(z.string()), 'dsh-genui-metered#DfxSessions'),
+      result: codec(z.array(z.object({ id: z.string(), archived: z.boolean() })), 'dsh-genui-metered#DfxSessions'),
     },
   },
 }, z)

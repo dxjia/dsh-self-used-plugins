@@ -2,12 +2,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { UseSessions } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { DfxSummary } from '../dfx.ts'
+import type { DfxSummary, SessionListing } from '../dfx.ts'
 import type { zh } from './locales.ts'
 
 /** Inject face bound by the registration. */
 export interface DfxInjected {
-  readonly listSessions: () => Promise<string[]>
+  readonly listSessions: () => Promise<SessionListing[]>
   readonly loadSummary: (sessionId: string) => Promise<DfxSummary | { error: string }>
 }
 
@@ -42,7 +42,7 @@ export function DfxPanel(props: Props) {
   const byId = useSessions(state => state.byId)
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const [sessions, setSessions] = useState<readonly string[]>([])
+  const [sessions, setSessions] = useState<readonly SessionListing[]>([])
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string>('')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
@@ -60,14 +60,14 @@ export function DfxPanel(props: Props) {
   }, [listSessions])
   const ordered = sessions
   useEffect(() => {
-    if (ordered.length > 0) setSelected(previous => (previous === '' ? ordered[0] ?? '' : previous))
+    if (ordered.length > 0) setSelected(previous => (previous === '' ? ordered[0]?.id ?? '' : previous))
   }, [ordered])
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (needle === '') return ordered
-    return ordered.filter(id => {
-      const title = byId[id as SessionId]?.displayTitle ?? id
-      return title.toLowerCase().includes(needle) || id.toLowerCase().includes(needle)
+    return ordered.filter(entry => {
+      const title = byId[entry.id as SessionId]?.displayTitle ?? entry.id
+      return title.toLowerCase().includes(needle) || entry.id.toLowerCase().includes(needle)
     })
   }, [ordered, query, byId])
   const options = filtered.slice(0, visibleCount)
@@ -136,15 +136,20 @@ export function DfxPanel(props: Props) {
         {focused && filtered.length > 0 && (
           <div className="dsh-genui-metered-dfx__dropdown">
             <div className="dsh-genui-metered-dfx__list" ref={listRef}>
-              {options.map(id => (
+              {options.map(entry => (
                 <button
-                  key={id}
+                  key={entry.id}
                   type="button"
-                  className={id === selected ? 'dsh-genui-metered-dfx__item dsh-genui-metered-dfx__item--active' : 'dsh-genui-metered-dfx__item'}
+                  className={[
+                    'dsh-genui-metered-dfx__item',
+                    entry.id === selected ? 'dsh-genui-metered-dfx__item--active' : '',
+                    entry.archived ? 'dsh-genui-metered-dfx__item--archived' : '',
+                  ].filter(Boolean).join(' ')}
                   onMouseDown={event => { event.preventDefault() }}
-                  onClick={() => { pick(id) }}
+                  onClick={() => { pick(entry.id) }}
                 >
-                  {labelFor(id)}
+                  {labelFor(entry.id)}
+                  {entry.archived && <span className="dsh-genui-metered-dfx__badge">{t('dfxArchived')}</span>}
                 </button>
               ))}
               {hasMore && (

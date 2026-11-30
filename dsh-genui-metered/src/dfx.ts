@@ -65,6 +65,12 @@ export interface DfxSummary {
   }
 }
 
+/** One session row for the picker, ordered unarchived-first. */
+export interface SessionListing {
+  readonly id: string
+  readonly archived: boolean
+}
+
 interface SessionFold {
   renders: number
   renderSteps: Set<string>
@@ -238,7 +244,7 @@ export class DfxRecorder {
    * List all sessions from the global session directory: unarchived first, then
    * most recently active. Archived sessions stay reachable, just lower down.
    */
-  async sessions(): Promise<string[]> {
+  async sessions(): Promise<SessionListing[]> {
     const root = this.sessionsDir
     const entries: { id: string; mtime: number }[] = []
     try {
@@ -268,7 +274,7 @@ export class DfxRecorder {
     const rank = (id: string): number => (archived.has(id) ? 1 : 0)
     return entries
       .sort((a, b) => rank(a.id) - rank(b.id) || b.mtime - a.mtime || a.id.localeCompare(b.id))
-      .map(e => e.id)
+      .map(entry => ({ id: entry.id, archived: archived.has(entry.id) }))
   }
 
   private fold(sessionId: string): SessionFold {

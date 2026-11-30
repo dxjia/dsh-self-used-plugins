@@ -138,8 +138,9 @@ describe('DfxRecorder', () => {
     await write('mid-open', 60000)
     writeFileSync(workspaceFile, JSON.stringify({ global: { archivedSessionIds: ['new-archived'] } }))
     const order = await new DfxRecorder(dir, sessionsDir, workspaceFile).sessions()
-    expect(order[order.length - 1]).toBe('new-archived')
-    expect(order.slice(0, 2)).toEqual(['mid-open', 'old-open'])
+    expect(order[order.length - 1]).toEqual({ id: 'new-archived', archived: true })
+    expect(order.slice(0, 2).map(entry => entry.id)).toEqual(['mid-open', 'old-open'])
+    expect(order.slice(0, 2).every(entry => !entry.archived)).toBe(true)
   })
 
   it('still lists sessions when the workspace registry is missing', async () => {
@@ -148,7 +149,7 @@ describe('DfxRecorder', () => {
     await mkdir(folder, { recursive: true })
     writeFileSync(join(folder, 'session.v4.jsonl.zstd'), execFileSync('zstd', ['-c'], { input: '{"type":"turn/start","seq":0,"time":1,"data":{"turn":1}}\n' }))
     const order = await new DfxRecorder(await tempDir(), sessionsDir, join(await tempDir(), 'absent.json')).sessions()
-    expect(order).toEqual(['only-one'])
+    expect(order).toEqual([{ id: 'only-one', archived: false }])
   })
 
   it('marks steps without adapter usage as missing', async () => {
@@ -179,7 +180,7 @@ describe('DfxRecorder', () => {
     const recorder = new DfxRecorder(dir, sessionsDir)
     const summary = await recorder.summarize(sid)
     expect(summary.extraSteps).toBe(2)
-    expect(await recorder.sessions()).toContain(sid)
+    expect((await recorder.sessions()).map(entry => entry.id)).toContain(sid)
     expect(summary.skillLoads).toBe(1)
     expect(summary.renders).toBe(1)
     expect(summary.renderSteps).toBe(1)
