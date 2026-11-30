@@ -48,6 +48,7 @@ export function DfxPanel(props: Props) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [focused, setFocused] = useState(false)
   const [summary, setSummary] = useState<DfxSummary | undefined>(undefined)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | undefined>(undefined)
   useEffect(() => {
     let alive = true
@@ -81,12 +82,15 @@ export function DfxPanel(props: Props) {
   useEffect(() => {
     if (selected === '') return
     let alive = true
-    setSummary(undefined)
+    // Keep the previous numbers on screen while the next session is computed;
+    // clearing them unmounted the whole panel and made every switch flash.
+    setLoading(true)
     setError(undefined)
     void loadSummary(selected).then(result => {
       if (!alive) return
       if ('error' in result) setError(result.error)
       else setSummary(result)
+      setLoading(false)
     })
     return () => { alive = false }
   }, [selected, loadSummary])
@@ -155,8 +159,9 @@ export function DfxPanel(props: Props) {
       {selected !== '' && <p className="dsh-genui-metered-note">{t('dfxSessionId')}: {selected}</p>}
       {error !== undefined && <p className="dsh-genui-metered-note">{error}</p>}
       {sessions.length === 0 && <p className="dsh-genui-metered-note">{t('dfxEmpty')}</p>}
+      {summary === undefined && loading && <p className="dsh-genui-metered-note">{t('dfxLoading')}</p>}
       {summary !== undefined && (
-        <>
+        <div className={loading ? 'dsh-genui-metered-dfx__panels dsh-genui-metered-dfx__panels--loading' : 'dsh-genui-metered-dfx__panels'}>
           <div className="dsh-genui-metered-dfx__section">{t('dfxIncrementTitle')}</div>
           <p className="dsh-genui-metered-note">{t('dfxIncrementHint')}</p>
           <div className="dsh-genui-metered-dfx__grid">
@@ -186,7 +191,7 @@ export function DfxPanel(props: Props) {
             <div><span>{t('dfxMissingUsage')}</span><span>{summary.measured.stepsMissingUsage}</span></div>
           </div>
           <button type="button" className="dsh-genui-metered-dfx__export" onClick={exportJson}>{t('dfxExport')}</button>
-        </>
+        </div>
       )}
     </div>
   )

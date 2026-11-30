@@ -83,6 +83,8 @@ a2ui-image > img { width: 100%; height: auto; }
 .dsh-genui-metered-zoom__close:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
 .dsh-genui-metered-zoom__body { overflow: auto; padding: 14px; }
 .dsh-genui-metered-dfx { display: flex; flex-direction: column; gap: 10px; }
+.dsh-genui-metered-dfx__panels { display: flex; flex-direction: column; gap: 10px; transition: opacity 120ms ease; }
+.dsh-genui-metered-dfx__panels--loading { opacity: 0.55; }
 .dsh-genui-metered-dfx__picker { position: relative; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dsh-genui-metered-dfx__search { flex: 1 1 180px; max-width: 280px; padding: 4px 8px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 12px; }
 .dsh-genui-metered-dfx__section { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
