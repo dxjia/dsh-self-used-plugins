@@ -2,7 +2,7 @@
 import { A2uiError, A2uiGenerator, CatalogConfig, ExpressFormatFactory } from '@a2ui/agent'
 import type { AgentToRendererMessage } from '@a2ui/agent'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
-import { CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID, createChartCatalogSchema } from './chart/api.ts'
+import { CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID, LEGACY_CHART_COMPONENT, createChartCatalogSchema } from './chart/api.ts'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 
 /** Expected invalid-spec failure; keeps a stable code on the tool result. */
@@ -95,8 +95,9 @@ export class GenuiCompiler {
         if (quoted !== undefined) {
           throw new GenuiSpecError('Quoted "' + quoted + '" is a literal string. Data bindings must be unquoted: write Text(' + quoted + ') instead of Text("' + quoted + '").')
         }
-        if (component.component === 'VegaChart' && (component as { spec?: unknown }).spec === undefined) {
-          throw new GenuiSpecError('VegaChart requires a spec map: VegaChart({data: ..., mark: ..., encoding: ...}).')
+        const isChart = component.component === 'Chart' || component.component === LEGACY_CHART_COMPONENT
+        if (isChart && (component as { spec?: unknown }).spec === undefined) {
+          throw new GenuiSpecError('Chart requires a spec map: Chart({kind: ..., data: ..., x: ..., y: ...}).')
         }
       }
     }
@@ -106,8 +107,44 @@ export class GenuiCompiler {
     if (componentCount > limits.maxComponents) {
       throw new GenuiSpecError(`The view has ${String(componentCount)} components; the limit is ${String(limits.maxComponents)}. Render a smaller view or answer in plain text.`)
     }
-    return { surfaceId: surface, catalogId, messages, componentCount }
+    // The model may still emit the pre-rename component name (older examples and
+    // its own history); rewrite it so newly persisted records carry the neutral
+    // name and catalog id. Archived records are never recompiled and stay as-is.
+    const normalised = messages.map(normaliseMessage)
+    return { surfaceId: surface, catalogId: catalogId === LEGACY_CHART_CATALOG_ID ? CHART_CATALOG_ID : catalogId, messages: normalised, componentCount }
   }
+}
+
+/** One component with the legacy chart name rewritten to the neutral one. */
+function normaliseComponent(component: Record<string, unknown>): Record<string, unknown> {
+  return component.component === LEGACY_CHART_COMPONENT ? { ...component, component: 'Chart' } : component
+}
+
+/** Rewrite legacy chart names and catalog ids across one wire message. */
+function normaliseMessage(message: AgentToRendererMessage): AgentToRendererMessage {
+  if ('createSurface' in message) {
+    const surface = message.createSurface
+    const components = surface.components
+    return {
+      ...message,
+      createSurface: {
+        ...surface,
+        ...(surface.catalogId === LEGACY_CHART_CATALOG_ID ? { catalogId: CHART_CATALOG_ID } : {}),
+        ...(components === undefined ? {} : { components: components.map(item => normaliseComponent(item as Record<string, unknown>)) as typeof components }),
+      },
+    }
+  }
+  if ('updateComponents' in message) {
+    const update = message.updateComponents
+    return {
+      ...message,
+      updateComponents: {
+        ...update,
+        components: update.components.map(item => normaliseComponent(item as Record<string, unknown>)) as typeof update.components,
+      },
+    }
+  }
+  return message
 }
 
 /** Keep one bounded diagnostic; never echo the whole program back to the model. */

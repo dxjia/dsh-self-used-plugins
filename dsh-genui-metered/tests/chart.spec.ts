@@ -18,12 +18,14 @@ describe('Chart compile', () => {
     expect(chart?.spec?.kind).toBe('bar')
     expect(chart?.height).toBe(240)
   })
-  it('still accepts the pre-rename component name so old programs compile', () => {
+  it('rewrites the pre-rename component name so new records stay neutral', () => {
     const result = compiler.compile(legacyDsl, 'legacy', LIMITS)
     const message = result.messages[0] as unknown as Surface
-    const chart = (message.createSurface.components ?? []).find(c => c.component === 'VegaChart')
-    expect(chart).toBeDefined()
-    expect(chart?.height).toBe(240)
+    const charts = (message.createSurface.components ?? []).filter(c => c.component === 'Chart')
+    expect(charts).toHaveLength(1)
+    // nothing library-bound may survive into a persisted record
+    expect((message.createSurface.components ?? []).some(c => c.component === 'VegaChart')).toBe(false)
+    expect(charts[0]?.height).toBe(240)
   })
   it('rejects a missing spec', () => {
     expect(() => compiler.compile('root = Chart(height=200)', undefined, LIMITS)).toThrow(/spec/)

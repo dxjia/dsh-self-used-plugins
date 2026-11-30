@@ -74,6 +74,33 @@ export function expressFile(meta: GenuiMeta): ExportFile | null {
   return { name: baseFileName(meta) + '.express', blob: new Blob([source], { type: 'text/plain;charset=utf-8' }) }
 }
 
+/** Legacy component name written by records created before the rename. */
+const LEGACY_COMPONENT = 'VegaChart'
+
+/**
+ * Rewrite legacy chart names inside archived messages. Records are never
+ * recompiled, so exported JSON would otherwise still show a renderer name.
+ */
+function neutralComponents(messages: readonly unknown[]): readonly unknown[] {
+  return messages.map(message => {
+    if (typeof message !== 'object' || message === null) return message
+    for (const key of ['createSurface', 'updateComponents'] as const) {
+      const surface = (message as Record<string, unknown>)[key]
+      if (typeof surface !== 'object' || surface === null) continue
+      const record = surface as Record<string, unknown>
+      const components = record.components
+      if (!Array.isArray(components)) continue
+      const rewritten = components.map(component => {
+        if (typeof component !== 'object' || component === null) return component
+        const entry = component as Record<string, unknown>
+        return entry.component === LEGACY_COMPONENT ? { ...entry, component: 'Chart' } : entry
+      })
+      return { ...(message as Record<string, unknown>), [key]: { ...record, components: rewritten } }
+    }
+    return message
+  })
+}
+
 /** Build the A2UI wire-message artifact. */
 export function jsonFile(meta: GenuiMeta): ExportFile {
   const payload = {
@@ -81,7 +108,7 @@ export function jsonFile(meta: GenuiMeta): ExportFile {
     surfaceId: meta.surfaceId,
     catalogId: meta.catalogId,
     title: meta.title,
-    messages: meta.messages,
+    messages: neutralComponents(meta.messages),
   }
   return { name: baseFileName(meta) + '.a2ui.json', blob: new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }) }
 }

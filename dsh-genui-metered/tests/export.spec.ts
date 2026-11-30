@@ -46,6 +46,14 @@ describe('export artifacts', () => {
     expect(expressFile({ ...meta, express: undefined })).toBeNull()
     expect(expressFile({ ...meta, express: '   ' })).toBeNull()
   })
+  it('rewrites a legacy chart component name in the exported messages', async () => {
+    const archived = {
+      ...meta,
+      messages: [{ version: '1.0', createSurface: { surfaceId: 'rank', catalogId: 'c', components: [{ id: 'c1', component: 'VegaChart', spec: {} }] } }],
+    }
+    const parsed = JSON.parse(await readBlob(jsonFile(archived).blob)) as { messages: { createSurface: { components: { component: string }[] } }[] }
+    expect(parsed.messages[0]?.createSurface.components[0]?.component).toBe('Chart')
+  })
   it('serializes the A2UI wire messages as JSON', async () => {
     const file = jsonFile(meta)
     expect(file.name).toBe('大模型能力排行.a2ui.json')
