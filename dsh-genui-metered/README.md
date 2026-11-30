@@ -25,7 +25,7 @@ dsh plugin --profile web add ./dsh-genui-metered
 Restart DSH. Prebuilt tarball (offline, zero dependency resolution at install time):
 
 ```sh
-dsh plugin --profile web add ./dsh-genui-metered-0.1.0.tgz
+dsh plugin --profile web add ./dsh-genui-metered-0.2.0.tgz
 ```
 
 The built package is self-contained: all A2UI runtime code is inlined into `lib/`; the only runtime dependencies are `zod`/`zod4` (Typert protocol requirement, same precedent as dsh-git-branch) and services the profile already provides. No A2UI repository, Python, MCP server, or runtime network access is needed.

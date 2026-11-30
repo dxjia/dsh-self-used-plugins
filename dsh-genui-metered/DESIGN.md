@@ -274,7 +274,7 @@ package.json 关键点（沿用插件仓先例）：
 **安装体验**（三种分发形态，均无 A2UI 专属步骤）：
 
 1. **源码仓安装**（本仓约定）：`cd dsh-genui-metered && pnpm install && pnpm build`（标准插件构建，devDeps 从 npm 自动拉取，无需 A2UI 仓）→ `dsh plugin --profile web add ./dsh-genui-metered` → 重启。
-2. **预构建 tarball**（推荐分发）：维护者 `npm pack`（`files` 含 `lib/`）→ 用户 `dsh plugin --profile web add ./dsh-genui-metered-0.1.0.tgz` → 重启。**安装期零网络、零依赖解析**。
+2. **预构建 tarball**（推荐分发）：维护者 `npm pack`（`files` 含 `lib/`）→ 用户 `dsh plugin --profile web add ./dsh-genui-metered-0.2.0.tgz` → 重启。**安装期零网络、零依赖解析**。
 3. **npm registry**（若发布）：`dsh plugin --profile web add dsh-genui-metered`（install-spec 支持 registry 名）。
 
 **代价与门禁**：
@@ -556,4 +556,17 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 为使 Express 可导出，`genui_render` 现在把 `args.express` 同时写入 plugin record 的 meta 和 tool result 的 presentationMeta；`GenuiMeta.express` 为可选字段，历史记录缺失时菜单项置灰并提示。
 
 ### 追加：图表渲染风格系统（2026-11-30）
-**会话列表排序（2026-11-30）**：DFX 面板的选择器把**未归档会话排在前面**。归档状态不在会话目录里，而在 DSH Workspace 注册表 `~/.dsh/storages/workspace.json` 的 `global.archivedSessionIds`；host 侧读取它，排序时先按归档位、再按最近活跃。注册表缺失或结构变化只影响排序，不会让列表为空。归档会话仍然可达，只是排在后面。
+---
+
+## 12. 实施状态（v0.2.0，2026-11-30）
+
+较 v0.1.0 的主要变化（破坏性变更以 ⚠ 标注）：
+
+- **图表改为「中立契约 + adapter」**：模型只写 `ChartSpec`（kind/data/字段引用），渲染库由 adapter 承担。skill、持久化格式与测试从此与库解耦。
+- ⚠ **渲染器换成 ECharts，Vega 链路整体删除**：连同 `decorateSpec`/`polishVegaSpec`/`chartIntent`/Vega 配置与预编译步骤一并移除。历史 Vega-Lite 记录由 `legacy.ts` 在渲染时转换（全量历史 12/12 转换成功）。renderer chunk 4.8MB → **2.9MB（gzip 692KB）**。
+- ⚠ **组件去库化**：`VegaChart` → `Chart`，catalog id 改为 `urn:dsh-genui-metered:catalog:chart:v1`；旧名与旧 catalog id 仍注册，历史卡片零迁移可渲染；编译与导出都会把旧名规范化为 `Chart`。
+- **卡片可导出**：Express 原文、A2UI JSON、PNG（经 `showSaveFilePicker`，不可用时降级下载）。
+- **DFX 修正**：交互回传计数（交互模式只存在于 jsonl，流重放后需合并）、`user/message` 纳入重放白名单、切换会话不再清空面板（stale-while-revalidate）、选择器焦点循环与宽度、会话列表未归档优先并加「已归档」标记。
+- ⚠ **移除 `dfxPanel` 配置**：面板在浏览器侧注册，客户端读不到 host 配置，该项从未生效。
+- **渲染体检**：`pnpm audit:render` 用 A2UI 官方 43 个示例向量渲染并检查空 surface / 尺寸塌陷。
+- 测试数：21 → **77**（新增契约、adapter、导出、DFX 重放、选择器交互、面板切换等）。
