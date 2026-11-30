@@ -37,6 +37,9 @@ export interface ChartSpec {
   readonly title?: string
 }
 
+/** Component name written by releases before the rename; accepted and rewritten. */
+export const LEGACY_CHART_COMPONENT = 'VegaChart'
+
 /** Candle rows use these fixed column names. */
 export const CANDLE_FIELDS = ['open', 'high', 'low', 'close'] as const
 

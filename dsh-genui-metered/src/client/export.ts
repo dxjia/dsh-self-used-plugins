@@ -1,5 +1,6 @@
 /** Export one rendered surface as Express DSL, A2UI JSON, or a PNG image. */
 import { toPng } from 'html-to-image'
+import { LEGACY_CHART_COMPONENT } from '../chart/spec.ts'
 import type { GenuiMeta } from './meta.ts'
 
 /** File System Access API surface; absent in unsupported browsers. */
@@ -74,8 +75,7 @@ export function expressFile(meta: GenuiMeta): ExportFile | null {
   return { name: baseFileName(meta) + '.express', blob: new Blob([source], { type: 'text/plain;charset=utf-8' }) }
 }
 
-/** Legacy component name written by records created before the rename. */
-const LEGACY_COMPONENT = 'VegaChart'
+
 
 /**
  * Rewrite legacy chart names inside archived messages. Records are never
@@ -93,7 +93,7 @@ function neutralComponents(messages: readonly unknown[]): readonly unknown[] {
       const rewritten = components.map(component => {
         if (typeof component !== 'object' || component === null) return component
         const entry = component as Record<string, unknown>
-        return entry.component === LEGACY_COMPONENT ? { ...entry, component: 'Chart' } : entry
+        return entry.component === LEGACY_CHART_COMPONENT ? { ...entry, component: 'Chart' } : entry
       })
       return { ...(message as Record<string, unknown>), [key]: { ...record, components: rewritten } }
     }

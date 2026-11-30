@@ -9,7 +9,8 @@ export const CHART_CATALOG_ID = 'urn:dsh-genui-metered:catalog:chart:v1'
 export const LEGACY_CHART_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/vegachart/catalog.json'
 
 /** Component name written by earlier releases, accepted as an alias. */
-export const LEGACY_CHART_COMPONENT = 'VegaChart'
+export { LEGACY_CHART_COMPONENT } from './spec.ts'
+import { LEGACY_CHART_COMPONENT } from './spec.ts'
 
 /** Neutral chart signature: a ChartSpec map plus an optional pixel height. */
 export const ChartApi = {
