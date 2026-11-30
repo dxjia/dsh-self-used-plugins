@@ -36,8 +36,6 @@ export interface Config {
   maxConsecutiveFailures?: number
   /** Record token and round-trip DFX. Defaults to true. */
   dfxEnabled?: boolean
-  /** Show the DFX settings panel. Defaults to true. */
-  dfxPanel?: boolean
 }
 
 export const Config: z<Config> = z.object({
@@ -48,7 +46,6 @@ export const Config: z<Config> = z.object({
   maxComponents: z.number().default(64),
   maxConsecutiveFailures: z.number().default(2),
   dfxEnabled: z.boolean().default(true),
-  dfxPanel: z.boolean().default(true),
 })
 
 /** Complete config after schemastery applies every field default. */

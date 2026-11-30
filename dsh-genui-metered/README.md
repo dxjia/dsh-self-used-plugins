@@ -43,7 +43,6 @@ Set on the plugin row in cordis.yml / profile patch:
 | `maxComponents` | `64` | Components per surface cap |
 | `maxConsecutiveFailures` | `2` | Failures before the tool advises a text fallback |
 | `dfxEnabled` | `true` | Record token/round-trip DFX |
-| `dfxPanel` | `true` | Reserved; panel currently follows registration |
 
 ## Model Experience
 
