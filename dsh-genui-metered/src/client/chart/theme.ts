@@ -108,6 +108,9 @@ export function chartConfig(theme: ChartTheme): Record<string, unknown> {
     // Vega-Lite tags the plot area with style 'cell', whose default stroke is
     // the grey frame; override it here or every chart keeps a box.
     style: { cell: { stroke: 'transparent', fill: 'transparent' } },
+    // Roomier bands: dense category lists otherwise read as a solid block.
+    bandPaddingInner: 0.34,
+    bandPaddingOuter: 0.12,
     axis: {
       domain: false,
       ticks: false,

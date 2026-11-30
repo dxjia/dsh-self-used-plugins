@@ -36,6 +36,13 @@ describe('bar decoration', () => {
     expect(mark.cornerRadius).toBeUndefined()
     expect(mark.cornerRadiusEnd).toBeUndefined()
   })
+  it('colours each horizontal entry instead of flattening them into one gradient', () => {
+    const horizontal = { data: bar.data, mark: 'bar', encoding: { y: { field: 'q', type: 'nominal' }, x: { field: 'v', type: 'quantitative' } } }
+    const styled = decorateSpec(horizontal, theme)
+    const encoding = styled.encoding as Record<string, unknown>
+    expect(encoding.color).toMatchObject({ field: 'q', type: 'nominal', legend: null })
+    expect((styled.mark as Record<string, unknown>).fill).toBeUndefined()
+  })
   it('keeps multi-series bars flat so the palette shows', () => {
     const stacked = { ...bar, encoding: { ...bar.encoding, color: { field: 'k', type: 'nominal' } } }
     const mark = decorateSpec(stacked, theme).mark as Record<string, unknown>
@@ -105,6 +112,10 @@ describe('intent detection', () => {
 })
 
 describe('theme resolution', () => {
+  it('opens up the bands so dense category lists stay readable', () => {
+    const config = chartConfig(theme) as Record<string, unknown>
+    expect(config.bandPaddingInner).toBeGreaterThanOrEqual(0.3)
+  })
   it('exposes a cell style without a border and no axis domain', () => {
     const config = chartConfig(theme) as Record<string, Record<string, unknown>>
     expect(config.style?.cell).toMatchObject({ stroke: 'transparent' })

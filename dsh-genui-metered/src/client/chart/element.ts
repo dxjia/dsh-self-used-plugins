@@ -30,6 +30,13 @@ function channelMap(spec: Record<string, unknown>): Record<string, unknown> {
   return isPlainObject(spec.encoding) ? spec.encoding : {}
 }
 
+/** Plain field name of a channel, when it is a direct field reference. */
+function fieldNameOf(encoding: Record<string, unknown>, channel: string): string | undefined {
+  const def = encoding[channel]
+  if (!isPlainObject(def)) return undefined
+  return typeof def.field === 'string' ? def.field : undefined
+}
+
 /** Whether a channel definition is quantitative. */
 function isQuant(encoding: Record<string, unknown>, channel: string): boolean {
   const def = encoding[channel]
@@ -64,6 +71,7 @@ function gradientFill(stops: readonly [string, string]): Record<string, unknown>
  */
 function styleBar(spec: Record<string, unknown>, theme: ChartTheme): Record<string, unknown> {
   const encoding: Record<string, unknown> = { ...channelMap(spec) }
+  const horizontal = isDiscrete(encoding, 'y') && isQuant(encoding, 'x')
   let changed = false
   for (const channel of ['x', 'y'] as const) {
     if (!isQuant(encoding, channel)) continue
@@ -86,9 +94,20 @@ function styleBar(spec: Record<string, unknown>, theme: ChartTheme): Record<stri
   // Rounding is applied to the compiled Vega rect instead: setting cornerRadius
   // here makes Vega-Lite wrap every bar in a group whose radius never renders.
   const markExtra: Record<string, unknown> = {}
-  if (singleSeries) markExtra.fill = gradientFill(theme.primaryGradient)
-  else markExtra.opacity = 0.92
-  return { ...spec, mark: withMark(spec.mark, markExtra), encoding: changed ? encoding : spec.encoding }
+  const nextEncoding: Record<string, unknown> = { ...encoding }
+  const categoryField = fieldNameOf(nextEncoding, horizontal ? 'y' : 'x')
+  if (singleSeries && horizontal && categoryField !== undefined) {
+    // A ranked horizontal bar list reads better as one colour per entry, which
+    // is what the reference set does; a vertical gradient would flatten them
+    // into the same teal at these bar heights.
+    nextEncoding.color = { field: categoryField, type: 'nominal', legend: null }
+    changed = true
+  } else if (singleSeries) {
+    markExtra.fill = gradientFill(theme.primaryGradient)
+  } else {
+    markExtra.opacity = 0.92
+  }
+  return { ...spec, mark: withMark(spec.mark, markExtra), encoding: changed ? nextEncoding : spec.encoding }
 }
 
 /** Style one line/area chart: smooth interpolation, a light area wash under lines. */
@@ -236,7 +255,9 @@ function defaultEncode(mark: Record<string, unknown>, channel: string, value: un
 export function polishVegaSpec(vega: Record<string, unknown>, intent: ChartIntent, theme: ChartTheme): void {
   if (Array.isArray(vega.marks)) {
     for (const mark of vegaMarks(vega.marks)) {
-      if (mark.type === 'rect' && intent.kind === 'bar' && intent.singleSeries) {
+      // Horizontal entries are rounded even when coloured per category; stacked
+      // vertical bars stay square so the segments read as one column.
+      if (mark.type === 'rect' && intent.kind === 'bar' && (intent.horizontal || intent.singleSeries)) {
         if (intent.horizontal) {
           // Rounded ends on a horizontal bar read as a pill.
           defaultEncode(mark, 'cornerRadiusTopRight', 8)
