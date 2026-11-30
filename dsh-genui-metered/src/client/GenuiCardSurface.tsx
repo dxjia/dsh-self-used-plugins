@@ -115,7 +115,8 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
     return () => { document.removeEventListener('mousedown', onDown) }
   }, [menuOpen])
   const tall = contentHeight > TALL_THRESHOLD_PX
-  const compact = consumed && !expanded && !zoomed
+  // Zoom is an overlay: it must not change what the conversation shows.
+  const compact = consumed && !expanded
   const clamped = tall && !expanded && !compact
   const hasExpress = meta.express !== undefined && meta.express.trim() !== ''
   const run = async (task: () => Promise<unknown>): Promise<void> => {
@@ -184,7 +185,7 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
           </button>
         </div>
       </div>
-      {!compact && !zoomed && <div className="dsh-genui-metered-card__surface" style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
+      {!compact && <div className="dsh-genui-metered-card__surface" style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
         <div ref={contentRef}>
           <SurfaceBoundary fallback={<div className="dsh-genui-metered-row">{t('malformed')}</div>}>
             <Suspense fallback={<div className="dsh-genui-metered-row">{t('rendering')}</div>}>
@@ -215,7 +216,7 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
         </div>,
         document.body,
       )}
-      {(tall || consumed) && !zoomed && (
+      {(tall || consumed) && (
         <button
           type="button"
           className="dsh-genui-metered-card__toggle"

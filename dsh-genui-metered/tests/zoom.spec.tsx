@@ -46,6 +46,8 @@ describe('zoom affordance', () => {
     await act(async () => { (zoom as HTMLButtonElement).click() })
     expect(document.body.querySelector('[role="dialog"]')).not.toBeNull()
     expect(document.body.querySelector('.dsh-genui-metered-zoom__title')?.textContent).toBe('Demo')
+    // zooming is an overlay: the inline card must stay exactly as it was
+    expect(container.querySelector('.dsh-genui-metered-card__surface')).not.toBeNull()
     const close = document.body.querySelector('.dsh-genui-metered-zoom__close') as HTMLButtonElement
     await act(async () => { close.click() })
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
