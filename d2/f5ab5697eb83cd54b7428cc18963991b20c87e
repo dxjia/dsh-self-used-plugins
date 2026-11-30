@@ -1,0 +1,57 @@
+dsh-genui-metered/src/guidance.ts
+  s_1133d5081b0b1b::t_081c78c4fd5179 5
+dsh-genui-metered/DESIGN.md
+  s_1133d5081b0b1b::t_1fd416c9d86978 560
+dsh-genui-metered/src/chart/api.ts
+  s_1133d5081b0b1b::t_fb1dc2da09302d 1,5-6,8-16,19,21,26-38,41,43-44,46
+  s_1133d5081b0b1b::t_8cea3b0114d6cf 40,45,47
+dsh-genui-metered/tests/chart.spec.ts
+  s_1133d5081b0b1b::t_e1e35590f33dcc 1-2,7-8,10-14,16-25,29,31
+dsh-genui-metered/scripts/build-skill.mjs
+  s_1133d5081b0b1b::t_be231c17909c3b 70,72-73,89,93
+dsh-genui-metered/tests/chart-real-vega.spec.ts
+  s_1133d5081b0b1b::t_ecdb55d20b8110 2,33
+dsh-genui-metered/src/tool.ts
+  s_1133d5081b0b1b::t_c824dd1a45367b 13
+dsh-genui-metered/src/compile.ts
+  s_1133d5081b0b1b::t_205ea5b77f9e87 43
+  s_1133d5081b0b1b::t_92237f32f1b929 5,46
+dsh-genui-metered/src/client/SurfaceHost.tsx
+  s_1133d5081b0b1b::t_3094b73d21dfd7 1,9-10,12-13,16-34,54
+dsh-genui-metered/src/client/chart/element.ts
+  s_1133d5081b0b1b::t_deb8fe59b53c19 308-309
+dsh-genui-metered/src/skill-content.ts
+  s_1133d5081b0b1b::t_54ee0a533a2d23 20
+dsh-genui-metered/tests/chart-element.spec.tsx
+  s_1133d5081b0b1b::t_47a5c121b6272a 4,6,8
+dsh-genui-metered/tests/chart-race.spec.tsx
+  s_1133d5081b0b1b::t_4ab537c9bd8a71 39
+dsh-genui-metered/tests/tabs-chart.spec.tsx
+  s_1133d5081b0b1b::t_d326c55e03f86f 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.11",
+  "base_commit_sha": "d2f5ab5697eb83cd54b7428cc18963991b20c87e",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4.1-flash":{"additions":166,"deletions":77}},
+        "stats_total_additions": 166,
+        "stats_total_deletions": 77
+      }
+    }
+  }
+}
