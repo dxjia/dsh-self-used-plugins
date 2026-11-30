@@ -556,13 +556,3 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 为使 Express 可导出，`genui_render` 现在把 `args.express` 同时写入 plugin record 的 meta 和 tool result 的 presentationMeta；`GenuiMeta.express` 为可选字段，历史记录缺失时菜单项置灰并提示。
 
 ### 追加：图表渲染风格系统（2026-11-30）
-
-### 追加：官方示例渲染体检（2026-11-30）
-
-新增 `pnpm audit:render`（`scripts/audit-render.mjs`）：读取 A2UI 仓库 `catalogs/basic/v1/examples` 下的**官方示例向量**（当前 43 个，覆盖全部 18 个 basic 组件），逐个渲染并检查「surface 是否为空」与「可见节点是否塌陷为 0 尺寸」，有异常即以退出码 1 失败。可用 `--a2ui <repo>` 与 `--chrome <path>` 覆盖默认路径。
-
-这套体检抓到了两处真实缺陷：
-1. **`a2ui-image` 在 `align=center` 的列里塌陷为 0**——宿主元素与内部 `img`（`max-width:100%`）互相依赖宽度。已在渲染层给宿主元素显式宽度修复。
-2. **A2UI 组件不跟随宿主主题**——默认浅色主题在深色会话里会让 Card 外的文字（如 Modal 标题）几乎不可见。现把 `--a2ui-color-*` 整组映射到 `--dsw-alias-*`（surface/on-surface/border/input/secondary/primary），无需 JS 判断明暗。
-
-**已知遗留**：`chat-message` 与 `financial-data-grid` 两个示例出现文字重叠（均使用 `{path, componentId}` 模板绑定与 Icon 资源），与上述两类问题无关，待单独排查模板渲染路径。体检脚本不把它判为失败，因为它不是尺寸塌陷。
