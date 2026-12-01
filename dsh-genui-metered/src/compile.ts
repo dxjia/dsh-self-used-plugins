@@ -2,7 +2,9 @@
 import { A2uiError, A2uiGenerator, CatalogConfig, ExpressFormatFactory } from '@a2ui/agent'
 import type { AgentToRendererMessage } from '@a2ui/agent'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
-import { CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID, LEGACY_CHART_COMPONENT, createChartCatalogSchema } from './chart/api.ts'
+import { LEGACY_CHART_COMPONENT } from './chart/api.ts'
+import { CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID, SUPPORTED_CATALOG_IDS, VISUAL_CATALOG_ID, createVisualCatalog } from './catalog.ts'
+import { parseStepsSpec, parseTimelineSpec } from './sequence/spec.ts'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 
 /** Expected invalid-spec failure; keeps a stable code on the tool result. */
@@ -40,10 +42,10 @@ export class GenuiCompiler {
 
   constructor() {
     const catalog = new CatalogConfig(basicCatalog)
-    const chart = new CatalogConfig(createChartCatalogSchema())
-    const generator = new A2uiGenerator([catalog, chart])
+    const visual = new CatalogConfig(createVisualCatalog())
+    const generator = new A2uiGenerator([catalog, visual])
     this.processor = generator.createProcessor(
-      { '1.0': { supportedCatalogIds: [basicCatalog.id, CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID] } },
+      { '1.0': { supportedCatalogIds: [basicCatalog.id, ...SUPPORTED_CATALOG_IDS] } },
       new ExpressFormatFactory(),
     )
   }
@@ -99,6 +101,12 @@ export class GenuiCompiler {
         if (isChart && (component as { spec?: unknown }).spec === undefined) {
           throw new GenuiSpecError('Chart requires a spec map: Chart({kind: ..., data: ..., x: ..., y: ...}).')
         }
+        if (component.component === 'Timeline' && parseTimelineSpec((component as { spec?: unknown }).spec) === undefined) {
+          throw new GenuiSpecError('Timeline requires a spec map with at least one titled item: Timeline({title: ..., items: [{title: ..., at: ..., status: ...}]}).')
+        }
+        if (component.component === 'Steps' && parseStepsSpec((component as { spec?: unknown }).spec) === undefined) {
+          throw new GenuiSpecError('Steps requires a spec map with at least one titled stage: Steps({current: 2, steps: [{title: ..., detail: ...}]}).')
+        }
       }
     }
     if (componentCount === 0) {
@@ -111,8 +119,13 @@ export class GenuiCompiler {
     // its own history); rewrite it so newly persisted records carry the neutral
     // name and catalog id. Archived records are never recompiled and stay as-is.
     const normalised = messages.map(normaliseMessage)
-    return { surfaceId: surface, catalogId: catalogId === LEGACY_CHART_CATALOG_ID ? CHART_CATALOG_ID : catalogId, messages: normalised, componentCount }
+    return { surfaceId: surface, catalogId: normaliseCatalogId(catalogId), messages: normalised, componentCount }
   }
+}
+
+/** Map a superseded catalog id onto the current one; other ids pass through. */
+function normaliseCatalogId(catalogId: string): string {
+  return catalogId === CHART_CATALOG_ID || catalogId === LEGACY_CHART_CATALOG_ID ? VISUAL_CATALOG_ID : catalogId
 }
 
 /** One component with the legacy chart name rewritten to the neutral one. */
@@ -129,7 +142,7 @@ function normaliseMessage(message: AgentToRendererMessage): AgentToRendererMessa
       ...message,
       createSurface: {
         ...surface,
-        ...(surface.catalogId === LEGACY_CHART_CATALOG_ID ? { catalogId: CHART_CATALOG_ID } : {}),
+        ...(surface.catalogId === undefined ? {} : { catalogId: normaliseCatalogId(surface.catalogId) }),
         ...(components === undefined ? {} : { components: components.map(item => normaliseComponent(item as Record<string, unknown>)) as typeof components }),
       },
     }

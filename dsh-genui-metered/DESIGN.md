@@ -570,3 +570,17 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 - ⚠ **移除 `dfxPanel` 配置**：面板在浏览器侧注册，客户端读不到 host 配置，该项从未生效。
 - **渲染体检**：`pnpm audit:render` 用 A2UI 官方 43 个示例向量渲染并检查空 surface / 尺寸塌陷。
 - 测试数：21 → **77**（新增契约、adapter、导出、DFX 重放、选择器交互、面板切换等）。
+
+---
+
+## 13. 实施状态（v0.3.0，2026-12-01）
+
+较 v0.2.0 的主要变化：
+
+- **新增序列组件 `Timeline` 与 `Steps`**：两者读同一份中立契约 `src/sequence/spec.ts`（4 值状态 `ok|warn|error|pending` + 标题 + 条目），视觉全部由渲染层决定。
+- ⚠ **catalog 收敛为单一 `urn:dsh-genui-metered:catalog:visual:v1`**：一个 surface 只能带一个 catalog id，而图表与序列必须能同卡共存，故新 id 承载全部 4 个组件；`chart:v1` 与 Vega 期 id 继续作为别名注册，历史卡片零迁移仍可渲染，编译时把旧 id 规范化为新 id。
+- **`direction` 为三态 `auto|horizontal|vertical`**：antd 用 `direction` + `responsive` 两个开关，是因为调用方看不见容器；模型同样看不见，故合并为一个，默认 `auto`（≥460px 且 ≤6 步走横向，否则竖向）。
+- **进度由 `current` 推导，不接受 `percent`**：静态卡片里 `percent` 是一次性快照，渲染即失真；`current` 同时决定「已完成 / 进行中 / 待开始」。
+- **状态词表砍到 4 值**：`info` 与 `pending` 语义重叠，`running` 由 `current` 推导而非手写，避免第三态互相打架。
+- **不引入 adapter**：序列没有可替换的渲染库，中立契约由 lit 元素直接消费；字段仍不含任何库概念。
+- 测试数：77 → **97**（新增契约解析、状态推导、方向判定、编译校验与真实 surface 渲染）。

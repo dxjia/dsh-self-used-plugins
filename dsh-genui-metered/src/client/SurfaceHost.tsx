@@ -1,4 +1,4 @@
-/** Self-contained lazy renderer chunk: basic catalog, chart element, echarts runtime. */
+/** Self-contained lazy renderer chunk: basic catalog, sequence elements, chart element. */
 import { useEffect, useState } from 'react'
 import { Catalog, MessageProcessor } from '@a2ui/web_core'
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1'
@@ -6,32 +6,44 @@ import { A2uiSurface, MarkdownContext, type ReactCatalogComponent } from '@a2ui/
 import { renderMarkdown } from '@a2ui/markdown-it'
 import type { GenuiActionPayload } from '../remote.ts'
 import type { GenuiMeta } from './meta.ts'
-import { CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID, ChartApi, LegacyChartApi } from '../chart/api.ts'
+import { CHART_CATALOG_ID, LEGACY_CHART_CATALOG_ID, VISUAL_CATALOG_ID, VISUAL_COMPONENTS } from '../catalog.ts'
 import { GenuiChartElement } from './chart/element.ts'
+import { GenuiStepsElement, GenuiTimelineElement } from './sequence/element.ts'
 
-if (typeof customElements !== 'undefined' && !customElements.get(GenuiChartElement.tagName)) {
-  customElements.define(GenuiChartElement.tagName, GenuiChartElement)
+/** Element that draws one contributed component; legacy names reuse the chart element. */
+const ELEMENT_BY_COMPONENT: Readonly<Record<string, typeof GenuiChartElement | typeof GenuiTimelineElement | typeof GenuiStepsElement>> = {
+  Chart: GenuiChartElement,
+  VegaChart: GenuiChartElement,
+  Timeline: GenuiTimelineElement,
+  Steps: GenuiStepsElement,
 }
 
-/** Implementation entries for both the current and pre-rename component names. */
-const chartComponents = [ChartApi, LegacyChartApi].map(api => ({
-  ...api,
-  tagName: GenuiChartElement.tagName,
-  element: GenuiChartElement,
-}))
+for (const element of [GenuiChartElement, GenuiTimelineElement, GenuiStepsElement]) {
+  if (typeof customElements !== 'undefined' && !customElements.get(element.tagName)) customElements.define(element.tagName, element)
+}
+
+/** Implementation entries: a schema signature bound to the element that draws it. */
+const visualComponents = VISUAL_COMPONENTS.map(api => {
+  const element = ELEMENT_BY_COMPONENT[api.name]
+  if (element === undefined) throw new Error('no element registered for component ' + api.name)
+  return { ...api, tagName: element.tagName, element }
+})
 
 const catalogMeta = (catalogId: string) => ({
   schemaUri: 'https://json-schema.org/draft/2020-12/schema',
   schemaId: catalogId,
-  title: 'Chart Catalog',
-  description: 'Catalog for rendering neutral chart specs in A2UI surfaces.',
+  title: 'Visual Catalog',
+  description: 'Catalog for rendering neutral charts and sequences in A2UI surfaces.',
 })
 
-/** Current chart catalog; a web component so tabs and columns can host it. */
-const chartCatalog = new Catalog(CHART_CATALOG_ID, '1.0', chartComponents, [], catalogMeta(CHART_CATALOG_ID))
+/** Current catalog; web components so tabs and columns can host them. */
+const visualCatalog = new Catalog(VISUAL_CATALOG_ID, '1.0', visualComponents, [], catalogMeta(VISUAL_CATALOG_ID))
 
-/** Same renderer under the legacy id, so pre-rename cards still resolve. */
-const legacyChartCatalog = new Catalog(LEGACY_CHART_CATALOG_ID, '1.0', chartComponents, [], catalogMeta(LEGACY_CHART_CATALOG_ID))
+/** Pre-sequence catalog id, kept so records persisted earlier still resolve. */
+const chartCatalog = new Catalog(CHART_CATALOG_ID, '1.0', visualComponents, [], catalogMeta(CHART_CATALOG_ID))
+
+/** Vega-era catalog id, kept so archived cards still resolve. */
+const legacyChartCatalog = new Catalog(LEGACY_CHART_CATALOG_ID, '1.0', visualComponents, [], catalogMeta(LEGACY_CHART_CATALOG_ID))
 
 /** Read one action payload from the renderer's action listener shape. */
 interface RendererAction {
@@ -51,7 +63,7 @@ export interface SurfaceHostProps {
 /** Render one surface from persisted wire messages; replay needs no host state. */
 export function SurfaceHost({ meta, onAction }: SurfaceHostProps) {
   const [processor] = useState(() => {
-    const instance = new MessageProcessor<ReactCatalogComponent>([basicCatalog, chartCatalog, legacyChartCatalog], (action: RendererAction) => {
+    const instance = new MessageProcessor<ReactCatalogComponent>([basicCatalog, visualCatalog, chartCatalog, legacyChartCatalog], (action: RendererAction) => {
       onAction({
         name: action.name,
         surfaceId: action.surfaceId,
