@@ -1,0 +1,59 @@
+dsh-genui-metered/tsdown.config.ts
+  s_1133d5081b0b1b::t_4e0beaba07620a 110-111
+dsh-genui-metered/src/client/index.ts
+  s_1133d5081b0b1b::t_aa4aa92cff3db0 70-75
+  s_1133d5081b0b1b::t_f5e26fbd636bd5 15,17
+  s_1133d5081b0b1b::t_be26c0714ad711 56
+dsh-genui-metered/src/client/genui-live-node.ts
+  s_1133d5081b0b1b::t_35e1a1893ab363 1-99
+dsh-genui-metered/tests/live-node.spec.ts
+  s_1133d5081b0b1b::t_fdd521c6614730 1-74
+dsh-genui-metered/src/client/node-stubs.ts
+  s_1133d5081b0b1b::t_94894ebab694c4 5,24-27
+  s_1133d5081b0b1b::t_22a26a123d1122 1-4,6-23
+dsh-genui-metered/src/client/styles.ts
+  s_1133d5081b0b1b::t_a39f1ab2915f7f 93-102
+dsh-genui-metered/src/client/SurfaceHost.tsx
+  s_1133d5081b0b1b::t_382984f24a05dd 126,147,150
+  s_1133d5081b0b1b::t_45ac10be888416 108,120,124,134-145
+  s_1133d5081b0b1b::t_94c16aa935ee2b 1-2,7,10
+  s_1133d5081b0b1b::t_7cf00d25360f82 97-107,109-119,121-123,125,127-133,146,148-149,151-162
+dsh-genui-metered/README.md
+  s_1133d5081b0b1b::t_bad2e82dd1ea6f 13
+  s_1133d5081b0b1b::t_b14891a21779ff 69
+dsh-genui-metered/src/client/GenuiLiveNodeView.tsx
+  s_1133d5081b0b1b::t_56780d68c5c24a 1-18
+dsh-genui-metered/tests/live-surface.spec.tsx
+  s_1133d5081b0b1b::t_9de86bfacbb8b3 14-15
+  s_1133d5081b0b1b::t_1fb2e56b7df53e 1-12,17-34,36-41,43-45,49-50,52,55-58
+  s_1133d5081b0b1b::t_1258fab2a2c83e 42,46-48,51,53-54
+  s_1133d5081b0b1b::t_e41130ccb61656 13,16,35
+dsh-genui-metered/DESIGN.md
+  s_1133d5081b0b1b::t_498c5245d18fb1 587-606
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.11",
+  "base_commit_sha": "c1fc7a55dfa91fb79eddd4458fe256c701560252",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4-pro":{"additions":558,"deletions":82,"traces":["t_498c5245d18fb1","t_bad2e82dd1ea6f","t_b14891a21779ff","t_56780d68c5c24a","t_94c16aa935ee2b","t_7cf00d25360f82","t_45ac10be888416","t_382984f24a05dd","t_35e1a1893ab363","t_f5e26fbd636bd5","t_be26c0714ad711","t_aa4aa92cff3db0","t_22a26a123d1122","t_94894ebab694c4","t_a39f1ab2915f7f","t_fdd521c6614730","t_1fb2e56b7df53e","t_e41130ccb61656","t_9de86bfacbb8b3","t_1258fab2a2c83e","t_4e0beaba07620a","t_0c23c2edd6028e","t_37bbc91b7c6c91","t_4b1eb5706cb5d1","t_88dc3fdff725f6","t_c17809ece7fbc3","t_fad7c43a27f574","t_fe67bac4e96205"]}},
+        "stats_total_additions": 558,
+        "stats_total_deletions": 82
+      }
+    }
+  }
+}
