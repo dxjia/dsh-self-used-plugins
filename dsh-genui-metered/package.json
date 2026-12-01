@@ -1,6 +1,6 @@
 {
   "name": "dsh-genui-metered",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "On-demand A2UI generative UI views inline in DeepSeek Harness conversations, with token/round-trip DFX accounting",
   "type": "module",
   "main": "lib/index.js",

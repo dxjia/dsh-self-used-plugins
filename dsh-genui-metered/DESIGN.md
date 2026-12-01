@@ -274,7 +274,7 @@ package.json 关键点（沿用插件仓先例）：
 **安装体验**（三种分发形态，均无 A2UI 专属步骤）：
 
 1. **源码仓安装**（本仓约定）：`cd dsh-genui-metered && pnpm install && pnpm build`（标准插件构建，devDeps 从 npm 自动拉取，无需 A2UI 仓）→ `dsh plugin --profile web add ./dsh-genui-metered` → 重启。
-2. **预构建 tarball**（推荐分发）：维护者 `npm pack`（`files` 含 `lib/`）→ 用户 `dsh plugin --profile web add ./dsh-genui-metered-0.2.0.tgz` → 重启。**安装期零网络、零依赖解析**。
+2. **预构建 tarball**（推荐分发）：维护者 `npm pack`（`files` 含 `lib/`）→ 用户 `dsh plugin --profile web add ./dsh-genui-metered-0.3.0.tgz` → 重启。**安装期零网络、零依赖解析**。
 3. **npm registry**（若发布）：`dsh plugin --profile web add dsh-genui-metered`（install-spec 支持 registry 名）。
 
 **代价与门禁**：
