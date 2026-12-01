@@ -90,6 +90,16 @@ a2ui-image > img { width: 100%; height: auto; }
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary);
 }
+/* The streaming preview lives inside the collapsed process group, so it reads
+   as an in-progress draft rather than a finished card. A quiet top border and
+   reduced opacity signal that it will be replaced by the settled card. */
+.dsh-genui-metered-live {
+  margin: 6px 0;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1);
+}
 .dsh-genui-metered-card__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dsh-genui-metered-card__actions { position: relative; display: flex; align-items: center; gap: 6px; }
 .dsh-genui-metered-card__menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; display: flex; flex-direction: column; min-width: 180px; padding: 4px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }

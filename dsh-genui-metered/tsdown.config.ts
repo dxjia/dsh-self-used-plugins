@@ -107,6 +107,8 @@ function asyncChunkRequire(): TsdownPlugin {
 const client: UserConfig = {
   alias: {
     'zod-typert': 'zod',
+    fs: join(import.meta.dirname, 'src/client/node-stubs.ts'),
+    path: join(import.meta.dirname, 'src/client/node-stubs.ts'),
 
 
 
