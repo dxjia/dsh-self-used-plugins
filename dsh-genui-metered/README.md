@@ -10,7 +10,6 @@ Design rationale: [DESIGN.md](./DESIGN.md). DSH compatibility: `>=0.2.2-rc.5 <0.
 - **Charts**: a `Chart` component taking a library-neutral map (`kind` + `data` + field references). Adapters translate it to a renderer; ECharts is the only one shipped, so the model never sees a library name and swapping renderers touches nothing model-facing. Records persisted before the swap are converted on the fly, so old cards keep working.
 - **Sequences**: `Timeline` (ordered events with a time label) and `Steps` (stages of one process) read neutral maps with a four-value status (`ok`/`warn`/`error`/`pending`) and an optional `direction`. `Steps` defaults to `auto`: horizontal when the card is wide enough and the track has at most six stages, vertical otherwise, so a narrow column never squeezes labels. `current` alone places every stage; an authored status overrides it.
 - **Client**: each settled call projects a top-level `conversation.chat.node` card (always visible, independent of the collapsed process group) rendering an `@a2ui/react` surface via a lazy chunk; the tool row inside the process group stays a compact reference. Button/form actions route through a Typert Remote back into the session as a bounded `[genui-action]` user message (configurable: new turn, steering, or silent).
-- **Streaming**: while the model writes the `express` argument, a `genui-live` conversation node folds the `tool-call-delta` stream and compiles each completed statement client-side with `@a2ui/agent`'s incremental Express stream, so the card builds up inside the process group before the tool executes. The live preview is process-local and never replayed; the settled card replaces it when the tool returns.
 - **DFX**: a `session/event` recorder attributes renders, skill loads, failures, retries, and action round trips per turn/step, splits measured adapter usage from heuristic estimates, persists JSONL under `~/.dsh/genui-dfx/`, and shows a per-session panel in Settings → GenUI usage with JSON export.
 
 ## Install
@@ -66,7 +65,7 @@ Set on the plugin row in cordis.yml / profile patch:
 - Catalog is basic v1 plus the chart catalog; `minimal`, catalog pruning, and the Direct JSON format are deferred config surface.
 - A2UI default theme inside a DSW-token card container; deep theme bridging is v2.
 - `@a2ui/agent` is pinned at 0.2.1 (early); upgrades require rerunning fixtures and size gates.
-- Client bundle sizes (gzip): main ~35 KB, lazy renderer chunk ~910 KB (includes the streaming Express compiler + ANTLR runtime), host ~465 KB. Measure and gate before publishing.
+- Client bundle sizes (unminified): main ~18 KB, lazy renderer chunk ~1.2 MB; host ~1.9 MB. Measure and gate before publishing.
 
 ## Development
 

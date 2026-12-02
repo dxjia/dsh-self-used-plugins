@@ -12,9 +12,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
 import { DfxPanel, type DfxInjected } from './DfxPanel.tsx'
 import { GenuiCardNodeView, type GenuiCardInjected } from './GenuiCardNodeView.tsx'
-import { GenuiLiveNodeView } from './GenuiLiveNodeView.tsx'
 import { genuiCardDefinition } from './genui-card-node.ts'
-import { genuiLiveDefinition } from './genui-live-node.ts'
 import { GenuiToolRow } from './GenuiToolRow.tsx'
 import { en, zh } from './locales.ts'
 import { installStyles } from './styles.ts'
@@ -53,7 +51,6 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
         locale: NS,
       }, GenuiToolRow)), 'a2ui-genui: tool view')
     ctx.uiConversation.events.register(genuiCardDefinition)
-    ctx.uiConversation.events.register(genuiLiveDefinition)
     const cardFace = (sessionId: SessionIdOf): GenuiCardInjected => ({
       onAction: async payload => {
         const result = await remote.action(sessionId, payload)
@@ -67,12 +64,6 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
         locale: NS,
         inject: cardFace,
       }, GenuiCardNodeView)), 'a2ui-genui: chat card node')
-    ctx.effect(() => ctx.slots.inject('conversation.chat.node', () =>
-      ctx.slots.register({
-        name: 'conversation.chat.node',
-        key: 'genui-live',
-        locale: NS,
-      }, GenuiLiveNodeView)), 'a2ui-genui: live card node')
     const t = ctx.locale.bind(NS)
     const dfxFace = (): DfxInjected => ({
       listSessions: async () => {
