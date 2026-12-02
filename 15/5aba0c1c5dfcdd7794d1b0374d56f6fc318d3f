@@ -1,0 +1,24 @@
+dsh-genui-metered/src/client/SurfaceHost.tsx
+  s_1133d5081b0b1b::t_c8554275fe5a86 1,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.12",
+  "base_commit_sha": "155aba0c1c5dfcdd7794d1b0374d56f6fc318d3f",
+  "prompts": {},
+  "sessions": {
+    "s_1133d5081b0b1b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-5db13118-c43b-4018-a0e9-38f8b5ce492a",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4.1-flash":{"additions":3,"deletions":3}},
+        "stats_total_additions": 3,
+        "stats_total_deletions": 3
+      }
+    }
+  }
+}
