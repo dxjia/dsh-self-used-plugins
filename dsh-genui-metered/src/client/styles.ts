@@ -34,11 +34,11 @@ const CSS = `
 .dsh-genui-metered-card__surface { position: relative; }
 /* Cross-fade: the content is invisible under the skeleton overlay, then both
    transition at once so the card reads as "generated" rather than "popped in". */
-.dsh-genui-metered-card__content { opacity: 0; transition: opacity 240ms ease; }
+.dsh-genui-metered-card__content { opacity: 0; transition: opacity 400ms ease; }
 .dsh-genui-metered-card__surface.is-revealed .dsh-genui-metered-card__content { opacity: 1; }
 .dsh-genui-metered-card__skeleton {
   position: absolute; inset: 0; padding: 14px 16px; z-index: 2;
-  opacity: 1; pointer-events: none; transition: opacity 240ms ease;
+  opacity: 1; pointer-events: none; transition: opacity 400ms ease;
 }
 .dsh-genui-metered-card__surface.is-revealed .dsh-genui-metered-card__skeleton { opacity: 0; }
 .dsh-genui-metered-skeleton { display: flex; flex-direction: column; gap: 8px; }
