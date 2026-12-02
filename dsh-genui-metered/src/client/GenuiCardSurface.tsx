@@ -67,6 +67,26 @@ function CloseIcon() {
   )
 }
 
+/** Bars of the shimmering placeholder shown while the card settles in. */
+const SKELETON_BARS = [
+  { width: '55%', height: 14 },
+  { width: '100%', height: 12 },
+  { width: '100%', height: 12 },
+  { width: '72%', height: 12 },
+  { width: '46%', height: 44 },
+]
+
+/** Shimmer placeholder: quiet, theme-token bars that read as "generating". */
+function CardSkeleton({ className }: { readonly className?: string }) {
+  return (
+    <div className={'dsh-genui-metered-skeleton' + (className !== undefined ? ' ' + className : '')} aria-hidden="true">
+      {SKELETON_BARS.map((bar, index) => (
+        <div key={index} className="dsh-genui-metered-skeleton__bar" style={{ width: bar.width, height: bar.height }} />
+      ))}
+    </div>
+  )
+}
+
 /** Render one card; the export menu saves artifacts and zoom opens an enlarged view. */
 export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }: GenuiCardSurfaceProps) {
   const contentRef = useRef<HTMLDivElement>(null)
@@ -78,6 +98,13 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
   const [menuOpen, setMenuOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | undefined>(undefined)
+  const [revealed, setRevealed] = useState(false)
+  useEffect(() => {
+    // A short dwell lets the skeleton read as "generating" instead of flashing,
+    // then the surface cross-fades in. The lazy chunk loads behind the overlay.
+    const timer = setTimeout(() => { setRevealed(true) }, 220)
+    return () => { clearTimeout(timer) }
+  }, [])
   useEffect(() => {
     const element = contentRef.current
     if (element === null || typeof ResizeObserver === 'undefined') return
@@ -185,14 +212,15 @@ export function GenuiCardSurface({ meta, onAction, t, note, consumedSignal = 0 }
           </button>
         </div>
       </div>
-      {!compact && <div className="dsh-genui-metered-card__surface" style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
-        <div ref={contentRef}>
+      {!compact && <div className={'dsh-genui-metered-card__surface' + (revealed ? ' is-revealed' : '')} style={clamped ? { maxHeight: PREVIEW_HEIGHT_PX, overflow: 'hidden' } : undefined}>
+        <div ref={contentRef} className="dsh-genui-metered-card__content">
           <SurfaceBoundary fallback={<div className="dsh-genui-metered-row">{t('malformed')}</div>}>
-            <Suspense fallback={<div className="dsh-genui-metered-row">{t('rendering')}</div>}>
+            <Suspense fallback={<CardSkeleton />}>
               <LazySurfaceHost meta={meta} onAction={onAction} />
             </Suspense>
           </SurfaceBoundary>
         </div>
+        <CardSkeleton className="dsh-genui-metered-card__skeleton" />
         {clamped && <div className="dsh-genui-metered-card__fade" />}
       </div>}
       {compact && <div className="dsh-genui-metered-row">{t('cardConsumed')}</div>}

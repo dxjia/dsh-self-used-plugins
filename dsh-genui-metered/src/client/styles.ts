@@ -32,6 +32,26 @@ const CSS = `
   overflow-x: auto;
 }
 .dsh-genui-metered-card__surface { position: relative; }
+/* Cross-fade: the content is invisible under the skeleton overlay, then both
+   transition at once so the card reads as "generated" rather than "popped in". */
+.dsh-genui-metered-card__content { opacity: 0; transition: opacity 240ms ease; }
+.dsh-genui-metered-card__surface.is-revealed .dsh-genui-metered-card__content { opacity: 1; }
+.dsh-genui-metered-card__skeleton {
+  position: absolute; inset: 0; padding: 14px 16px; z-index: 2;
+  opacity: 1; pointer-events: none; transition: opacity 240ms ease;
+}
+.dsh-genui-metered-card__surface.is-revealed .dsh-genui-metered-card__skeleton { opacity: 0; }
+.dsh-genui-metered-skeleton { display: flex; flex-direction: column; gap: 8px; }
+.dsh-genui-metered-skeleton__bar {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--dsw-alias-bg-layer-2, #f2f4f7) 25%, var(--dsw-alias-bg-layer-3, rgba(127, 140, 160, 0.18)) 37%, var(--dsw-alias-bg-layer-2, #f2f4f7) 63%);
+  background-size: 400% 100%;
+  animation: dsh-genui-shimmer 1.4s ease infinite;
+}
+@keyframes dsh-genui-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
 .dsh-genui-metered-card__fade { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--dsw-alias-bg-layer-1)); }
 .dsh-genui-metered-card__toggle { align-self: flex-start; padding: 3px 12px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); font-size: 12px; cursor: pointer; }
 .dsh-genui-metered-row--error {

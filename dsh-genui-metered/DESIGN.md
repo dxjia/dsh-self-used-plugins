@@ -584,3 +584,25 @@ v3 改动：guidance 由许可改为指令——"When the answer needs a figure 
 - **状态词表砍到 4 值**：`info` 与 `pending` 语义重叠，`running` 由 `current` 推导而非手写，避免第三态互相打架。
 - **不引入 adapter**：序列没有可替换的渲染库，中立契约由 lit 元素直接消费；字段仍不含任何库概念。
 - 测试数：77 → **97**（新增契约解析、状态推导、方向判定、编译校验与真实 surface 渲染）。
+
+---
+
+## 14. 实施状态（v0.4.0，骨架过渡；流式渲染判定为不可行）
+
+### 结论：DSL 下「真流式渲染」不可达
+
+取证（session 日志）得出三条不可调和的事实：
+
+1. 模型写 `genui_render` 参数用 1~1.4 秒（288 delta、731 字符）——窗口本身不短。
+2. 但 Express 编译是**语句级**，`root = Card(...)` 一行写完前吐不出组件；而 `root` 是程序最后一句，surface 要等整棵树成立才出现。
+3. settle 只要 7~13ms（`tool/call` → `plugin:a2ui-genui/surface`）。树成立的瞬间参数也写完了，工具立刻执行、写 record、清掉 transient。
+
+所以「边写边渲染」在时间轴上没有立足点：能渲染的那一刻（root 完成）就是 settle 的那一刻。valuz 能做真流式，是因为模型直接吐 A2UI messages（渲染数据本身是增量），而我们吐 DSL（要先编译）。DSL 的「短、编译期校验」和「渲染流式」二者不可兼得。
+
+### 决策：保留 DSL，改用「占位骨架过渡」
+
+不是流式渲染，是生成感包装：卡片 settle 后先显示一个 shimmer 骨架（220ms dwell），随后 surface 交叉淡入（240ms）。骨架用主题 token 的 `bg-layer-2/3` 渐变，明暗两套自动跟随。
+
+- **回滚流式渲染死路**：删除 `genui-live` conversation node、`LiveSurfaceHost` 客户端编译、`fs`/`path` browser stub。懒加载 chunk 从 910KB gzip 回到 **692KB**，测试 106 → 97。
+- **骨架实现**：`GenuiCardSurface` 加 `revealed` state + 220ms timer；内容 `opacity 0→1`、骨架 overlay `opacity 1→0` 同时过渡（cross-fade）。骨架 overlay 始终挂载（absolute + `pointer-events:none`），淡出后不挡内容。Suspense fallback 同为骨架，chunk 在 overlay 后加载。
+- 测试数：97 → **98**（新增 skeleton dwell/reveal 断言）。
