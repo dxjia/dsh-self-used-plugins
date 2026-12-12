@@ -1,0 +1,43 @@
+dsh-file-details/README.md
+  s_dd01fd9d165d66::t_5b5a6417c43508 73-79
+dsh-file-details/tests/details-view.spec.tsx
+  s_dd01fd9d165d66::t_9841fbc5509c90 132-140
+dsh-file-details/src/client/DetailsBody.tsx
+  s_dd01fd9d165d66::t_35b28cfb85da88 56-57
+  s_dd01fd9d165d66::t_208fb2808a910b 67
+  s_dd01fd9d165d66::t_a883fa507b80bd 113
+  s_dd01fd9d165d66::t_ae641d89b51914 97
+  s_dd01fd9d165d66::t_6e41099dccd17f 38
+  s_dd01fd9d165d66::t_67f8ce08883e4d 109
+  s_dd01fd9d165d66::t_cff60a53d9c929 131
+  s_dd01fd9d165d66::t_7fb90cc1d7e6b5 90
+  s_dd01fd9d165d66::t_c78f921e1a5477 8-10
+dsh-file-details/src/client/DetailsView.tsx
+  s_dd01fd9d165d66::t_487b14f509451e 5-10,12,42-50,119-201,226-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.13",
+  "base_commit_sha": "683b04fe359c50b234d22f0c2e76bb1ff79d9b6c",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_dd01fd9d165d66": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-25580c9b-1c84-4f39-b3bd-f975b076e5c9",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "piggyguy <jiadexiang@huawei.com>",
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4.1-flash":{"additions":282,"deletions":37}},
+        "stats_total_additions": 282,
+        "stats_total_deletions": 37
+      }
+    }
+  }
+}
