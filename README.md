@@ -17,6 +17,7 @@ This repository collects self-used DSH plugins without modifying the Harness sou
 | [`dsh-git-branch`](./dsh-git-branch) | Shows the current Git branch beneath the composer, lists the repository's local branches, and switches only from a clean worktree. | `>=0.2.2-rc.5 <0.3.0` |
 | [`dsh-floating-note`](./dsh-floating-note) | Adds up to five persistent floating notes with independent text, plus first-level settings for text size, font, color, and opacity. | `>=0.2.2-rc.5 <0.3.0` |
 | [`dsh-genui-metered`](./dsh-genui-metered) | On-demand A2UI generative UI cards inline in conversations (text+UI hybrid), with token and round-trip DFX accounting. | `>=0.2.2-rc.5 <0.3.0` |
+| [`dsh-file-details`](./dsh-file-details) | Adds a File details tab to the right sidebar: name, size, modified time, and type columns over a Session workspace, with sortable headers and breadcrumb navigation. | `>=0.2.2-rc.5 <0.3.0` |
 
 DSH plugin APIs are still pre-stable. Review a plugin's README and rerun its tests after upgrading Harness.
 
@@ -32,6 +33,7 @@ dsh plugin --profile desktop add ./dsh-bottom-glass
 dsh plugin --profile desktop add ./dsh-git-branch
 dsh plugin --profile desktop add ./dsh-floating-note
 dsh plugin --profile desktop add ./dsh-genui-metered
+dsh plugin --profile desktop add ./dsh-file-details
 ```
 
 Use `--profile web` instead of `--profile desktop` for the Web profile.
@@ -46,6 +48,7 @@ dsh plugin --profile desktop remove dsh-bottom-glass
 dsh plugin --profile desktop remove dsh-git-branch
 dsh plugin --profile desktop remove dsh-floating-note
 dsh plugin --profile desktop remove dsh-genui-metered
+dsh plugin --profile desktop remove dsh-file-details
 ```
 
 ## Development
@@ -60,7 +63,7 @@ pnpm typecheck
 pnpm build
 ```
 
-The same commands apply to `dsh-im-chat-mockup` and `dsh-session-quick-switch`.
+The same commands apply to every plugin directory, including `dsh-file-details` and `dsh-im-chat-mockup`.
 
 Build outputs and installed dependencies are intentionally not archived:
 
@@ -74,6 +77,7 @@ lib/
 ```text
 dsh-self-used-plugins/
 ├── dsh-bottom-glass/
+├── dsh-file-details/
 ├── dsh-genui-metered/
 ├── dsh-floating-note/
 ├── dsh-git-branch/
