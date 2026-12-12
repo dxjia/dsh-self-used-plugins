@@ -5,7 +5,9 @@
  *
  * A reread of the directory already shown keeps its rows drawn, so a watched
  * change or a refresh gesture never flashes the page or loses its scroll
- * position. Rendering lives entirely in `DetailsView`.
+ * position. A hidden tab neither reads nor watches: the column re-renders on
+ * every Session switch, and a tab nobody sees must not make that costlier.
+ * Rendering lives entirely in `DetailsView`.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ContextMenuTriggerProps } from '@deepseek-ai/dsh-client-ui-context-menu/client'
@@ -33,6 +35,7 @@ export type DetailsBodyProps =
 export function DetailsBody(props: DetailsBodyProps): ReactNode {
   const { sessionId, useTabInfo, useContextMenu, t, list, watch } = props
   const { tab, panel } = useTabInfo()
+  const visible = tab.visible
   const { getTriggerProps } = useContextMenu()
   const [path, setPath] = useState('')
   const [state, setState] = useState<DetailsViewState>({ status: 'loading' })
@@ -50,6 +53,8 @@ export function DetailsBody(props: DetailsBodyProps): ReactNode {
   const previousRoot = useRef('')
   // Which Session directory the drawn rows belong to; a reread of the same one keeps them.
   const shownKey = useRef('')
+  // Which Session the drawn root belongs to, so a watch never follows the previous Session's root.
+  const rootSession = useRef('')
   // A Session switch starts again at that workspace's root.
   useEffect(() => {
     shownKey.current = ''
@@ -59,6 +64,7 @@ export function DetailsBody(props: DetailsBodyProps): ReactNode {
   const refresh = useCallback(() => { setRevision(value => value + 1) }, [])
 
   useEffect(() => {
+    if (!visible) return undefined
     const controller = new AbortController()
     let active = true
     const key = `${String(sessionId)}\u0000${path}`
@@ -81,12 +87,14 @@ export function DetailsBody(props: DetailsBodyProps): ReactNode {
       if (previousRoot.current !== '' && previousRoot.current !== nextRoot && path !== '') {
         previousRoot.current = nextRoot
         shownKey.current = ''
+        rootSession.current = String(sessionId)
         setRoot(nextRoot)
         setPath('')
         return
       }
       previousRoot.current = nextRoot
       shownKey.current = key
+      rootSession.current = String(sessionId)
       setRoot(nextRoot)
       setNow(Date.now())
       setState({ status: 'ready', entries: result.listing.entries, truncated: result.listing.truncated })
@@ -98,11 +106,11 @@ export function DetailsBody(props: DetailsBodyProps): ReactNode {
       active = false
       controller.abort()
     }
-  }, [sessionId, path, revision])
+  }, [visible, sessionId, path, revision])
 
   // Reread the listed directory when its direct children change, coalescing a burst of events.
   useEffect(() => {
-    if (root === '') return undefined
+    if (!visible || root === '' || rootSession.current !== String(sessionId)) return undefined
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     void (async () => {
@@ -120,7 +128,7 @@ export function DetailsBody(props: DetailsBodyProps): ReactNode {
       if (timer !== undefined) clearTimeout(timer)
       controller.abort()
     }
-  }, [path, refresh, root, sessionId])
+  }, [path, refresh, root, sessionId, visible])
 
   useEffect(() => tab.actions.bindCommands({ refresh }), [tab.actions, refresh])
 

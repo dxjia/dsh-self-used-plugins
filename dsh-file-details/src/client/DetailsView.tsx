@@ -2,8 +2,14 @@
  * The file-details page as a pure presentation: a breadcrumb header, a column
  * row, and the ordered rows of one directory. Every fact arrives through props;
  * the container owns reading, navigation, and ordering decisions.
+ *
+ * The rows are one memoized list that renders a page at a time and appends the
+ * next page when the list scrolls near its end. A page of a Session's sidebar is
+ * re-rendered whenever the column's layout changes, and a directory holds
+ * thousands of entries; keeping the drawn rows few and the component's identity
+ * stable is what keeps switching Sessions cheap.
  */
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, memo, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { ContextMenuTriggerProps } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import {
@@ -32,6 +38,15 @@ import {
   type SortState,
 } from './view.ts'
 import { styles as css } from './styles.ts'
+
+/** Rows drawn before any scrolling appends more. */
+const ROW_PAGE = 200
+
+/** How close to the list's end a scroll must come before the next page appends. */
+const APPEND_MARGIN_PX = 240
+
+/** No entries, shared so a settled empty listing keeps one input identity. */
+const NO_ENTRIES: readonly FileDetailEntry[] = []
 
 /** What the page knows about the directory it shows. */
 export interface DetailsViewState {
@@ -101,6 +116,89 @@ function typeText(entry: FileDetailEntry, t: TranslateNS<'fileDetails'>): string
   }
 }
 
+/** The list's input; every member keeps its identity while a listing and its view options stand. */
+export interface DetailsListProps {
+  /** The listing's entries, before the hidden-entry filter. */
+  readonly entries: readonly FileDetailEntry[]
+  /** The listed directory's workspace-relative path; a change starts again from the first page. */
+  readonly path: string
+  /** The columns' ordering intent. */
+  readonly sort: SortState
+  /** Whether dot entries are drawn. */
+  readonly showHidden: boolean
+  /** Reference time for the modified column. */
+  readonly now: number
+  /** Namespace-bound translate. */
+  readonly t: TranslateNS<'fileDetails'>
+  /** Open a directory by its workspace-relative path. */
+  readonly onNavigate: (path: string) => void
+  /** Open one file. */
+  readonly onOpen: (entry: FileDetailEntry) => void
+  /** Context-menu handlers for one row. */
+  readonly rowTriggerProps: (entry: FileDetailEntry) => ContextMenuTriggerProps | undefined
+}
+
+/**
+ * The scrolling rows, memoized so a column re-render that leaves a listing alone
+ * draws nothing again.
+ * @param props - listing and view options.
+ * @returns the list, or the copy for an empty listing.
+ */
+export const DetailsList = memo(function DetailsList(props: DetailsListProps): ReactNode {
+  const { entries, path, sort, showHidden, now, t, onNavigate, onOpen, rowTriggerProps } = props
+  const rows = useMemo(() => visibleEntries(entries, showHidden, sort), [entries, showHidden, sort])
+  const [limit, setLimit] = useState(ROW_PAGE)
+  // A new directory starts again from the first page; a reread keeps the window the reader scrolled to.
+  useEffect(() => { setLimit(ROW_PAGE) }, [path])
+  if (rows.length === 0) {
+    return <p className={css.note}>{entries.length > 0 ? t('state.emptyHidden') : t('state.empty')}</p>
+  }
+  const shown = limit >= rows.length ? rows : rows.slice(0, limit)
+  const append = rows.length > limit
+    ? (event: { readonly currentTarget: HTMLElement }): void => {
+      const element = event.currentTarget
+      if (element.scrollTop + element.clientHeight >= element.scrollHeight - APPEND_MARGIN_PX) {
+        setLimit(current => current + ROW_PAGE)
+      }
+    }
+    : undefined
+  return (
+    <ul
+      className={css.list}
+      aria-label={t('table.label')}
+      data-file-details-list
+      onScroll={append}
+    >
+      {shown.map(entry => (
+        <li key={entry.name} className={css.item}>
+          <button
+            type="button"
+            className={css.row}
+            data-file-details-row={entry.type}
+            onClick={() => {
+              const activation = activationOf(entry, path)
+              if (activation.kind === 'enter') onNavigate(activation.path)
+              else onOpen(activation.entry)
+            }}
+            {...rowTriggerProps(entry)}
+          >
+            <span className={css.nameCell}>
+              {entry.type === 'directory'
+                ? <IconFolderCloseRegular className={css.icon} />
+                : <FileTypeIcon kind={classifyFileType(entry.name)} size={16} className={css.fileIcon} />}
+              <span className={css.nameText}>{entry.name}</span>
+              {entry.type === 'directory' ? <IconChevronRightOutlineRegular className={css.chevron} /> : null}
+            </span>
+            <span className={css.sizeCell}>{entry.type === 'directory' ? '' : formatSize(entry.size)}</span>
+            <span className={css.modifiedCell} title={formatExact(entry.mtimeMs)}>{formatModified(entry.mtimeMs, now)}</span>
+            <span className={css.typeCell}>{typeText(entry, t)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+})
+
 /**
  * Draw the file-details page.
  * @param props - page data and callbacks.
@@ -112,8 +210,6 @@ export function DetailsView(props: DetailsViewProps): ReactNode {
     onNavigate, onRefresh, onToggleHidden, onSort, onOpen, rowTriggerProps,
   } = props
   const segments = splitPath(path)
-  const rows = visibleEntries(state.entries ?? [], showHidden, sort)
-  const entries = state.entries ?? []
   const rootLabel = baseName(root) === '' ? root : baseName(root)
   let body: ReactNode
   if (state.status === 'loading') {
@@ -125,38 +221,19 @@ export function DetailsView(props: DetailsViewProps): ReactNode {
         <button type="button" className={css.retry} onClick={onRefresh}>{t('state.retry')}</button>
       </div>
     )
-  } else if (rows.length === 0) {
-    body = <p className={css.note}>{entries.length > 0 ? t('state.emptyHidden') : t('state.empty')}</p>
   } else {
     body = (
-      <ul className={css.list} aria-label={t('table.label')} data-file-details-list>
-        {rows.map(entry => (
-          <li key={entry.name} className={css.item}>
-            <button
-              type="button"
-              className={css.row}
-              data-file-details-row={entry.type}
-              onClick={() => {
-                const activation = activationOf(entry, path)
-                if (activation.kind === 'enter') onNavigate(activation.path)
-                else onOpen(activation.entry)
-              }}
-              {...rowTriggerProps(entry)}
-            >
-              <span className={css.nameCell}>
-                {entry.type === 'directory'
-                  ? <IconFolderCloseRegular className={css.icon} />
-                  : <FileTypeIcon kind={classifyFileType(entry.name)} size={16} className={css.fileIcon} />}
-                <span className={css.nameText}>{entry.name}</span>
-                {entry.type === 'directory' ? <IconChevronRightOutlineRegular className={css.chevron} /> : null}
-              </span>
-              <span className={css.sizeCell}>{entry.type === 'directory' ? '' : formatSize(entry.size)}</span>
-              <span className={css.modifiedCell} title={formatExact(entry.mtimeMs)}>{formatModified(entry.mtimeMs, now)}</span>
-              <span className={css.typeCell}>{typeText(entry, t)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <DetailsList
+        entries={state.entries ?? NO_ENTRIES}
+        path={path}
+        sort={sort}
+        showHidden={showHidden}
+        now={now}
+        t={t}
+        onNavigate={onNavigate}
+        onOpen={onOpen}
+        rowTriggerProps={rowTriggerProps}
+      />
     )
   }
   return (

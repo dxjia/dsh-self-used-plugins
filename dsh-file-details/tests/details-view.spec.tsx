@@ -129,6 +129,15 @@ describe('file details view', () => {
       .toContain('Too many entries')
   })
 
+  it('draws one page of a large listing until the list scrolls', () => {
+    const entries = Array.from({ length: 500 }, (_, index) => entry(`file-${String(index).padStart(4, '0')}.ts`))
+    const html = render({ state: { status: 'ready', entries } })
+    const rows = html.split('data-file-details-row=').length - 1
+    expect(rows).toBe(200)
+    expect(html).toContain('file-0000.ts')
+    expect(html).not.toContain('file-0499.ts')
+  })
+
   it('keeps the rows drawn while a reread is in flight', () => {
     const html = render({ state: { status: 'ready', entries: [entry('a.txt')], refreshing: true } })
     expect(html).toContain('a.txt')
