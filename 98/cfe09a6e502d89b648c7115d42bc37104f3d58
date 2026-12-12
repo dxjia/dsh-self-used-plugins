@@ -1,0 +1,153 @@
+dsh-file-details/tests/details-entry.spec.tsx
+  s_dd01fd9d165d66::t_29883fab36ad43 1-26
+dsh-file-details/vitest.config.ts
+  s_dd01fd9d165d66::t_0c11e7b448e5b8 1-8
+dsh-file-details/tsconfig.json
+  s_dd01fd9d165d66::t_8f53cc0833684e 8
+  s_dd01fd9d165d66::t_945c0a049f4abf 1-7,9-23
+dsh-file-details/tsdown.config.ts
+  s_dd01fd9d165d66::t_3992cb5989d3fb 1-66
+dsh-file-details/tests/listing.spec.ts
+  s_dd01fd9d165d66::t_641ffbf214b3ee 1-87
+dsh-file-details/src/client/styles.ts
+  s_dd01fd9d165d66::t_90964d7cf57918 238
+  s_dd01fd9d165d66::t_df01f30aafe803 1-131,135-136,138-184,190-237,239-257
+  s_dd01fd9d165d66::t_cefa9267062a95 132-134,137
+  s_dd01fd9d165d66::t_77ad4bf885db49 185-189
+dsh-file-details/README.md
+  s_dd01fd9d165d66::t_508a42ffe0f0d4 26-28
+  s_dd01fd9d165d66::t_8dfaabc1db68b8 78
+  s_dd01fd9d165d66::t_8ff4dfd2e28b98 23
+  s_dd01fd9d165d66::t_54a38612202f53 1-12,24-25,29-76,79-86
+  s_dd01fd9d165d66::t_5f7012e847aeac 77
+  s_dd01fd9d165d66::t_d13c84417974cd 13-22
+dsh-file-details/src/client/index.ts
+  s_dd01fd9d165d66::t_71e67ba67daf78 1-10,12-15,17-18,20-21,24-34,36-49,51-52,56-67,70-79,87-118
+  s_dd01fd9d165d66::t_05557ece4cd2d4 16,19
+  s_dd01fd9d165d66::t_d4046de348a5dc 22
+  s_dd01fd9d165d66::t_edc319b07de1b3 35
+  s_dd01fd9d165d66::t_8bc4ae222b72bd 11
+  s_dd01fd9d165d66::t_c249357588d365 68-69
+  s_dd01fd9d165d66::t_ebe713ff50d6a0 53-54
+  s_dd01fd9d165d66::t_acc68e52b8eebe 55
+  s_dd01fd9d165d66::t_a5ae8bb0f21304 50
+  s_dd01fd9d165d66::t_4d6ab11c346dc3 23
+  s_dd01fd9d165d66::t_b6020b70c79d2c 80-86
+dsh-file-details/src/remote.ts
+  s_dd01fd9d165d66::t_842e5fdcb9b474 1-146
+dsh-file-details/cordis.patch.yml
+  s_dd01fd9d165d66::t_86777237fd7213 1-3
+dsh-file-details/.gitignore
+  s_dd01fd9d165d66::t_30dfe5a430028f 1-2
+dsh-file-details/tests/watch.spec.ts
+  s_dd01fd9d165d66::t_3ba9aaab9148d2 1-73
+dsh-file-details/src/client/DetailsBody.tsx
+  s_dd01fd9d165d66::t_5014c32e74ca87 3-8,17,19-21,34,44,46-48,51-52,54-57,64,72,83,89,102-123
+  s_dd01fd9d165d66::t_e6271222e88c5c 49-50
+  s_dd01fd9d165d66::t_45591685736c99 66-71
+  s_dd01fd9d165d66::t_2fb18fd8617fb5 79-82,84-88,90
+  s_dd01fd9d165d66::t_ec2c0309da2c11 1-2,9-16,18,22-33,35-43,45,53,58-63,73-78,91-101,124-166
+  s_dd01fd9d165d66::t_8ed60ce75a8573 65
+dsh-file-details/tests/details-view.spec.tsx
+  s_dd01fd9d165d66::t_de1f5e417c7e95 14
+  s_dd01fd9d165d66::t_0869cd3caaa7de 98-100
+  s_dd01fd9d165d66::t_aeac8274cd66c9 132-139
+  s_dd01fd9d165d66::t_0399d198414f57 1-13,15-97,101-131,140-150
+dsh-file-details/src/index.ts
+  s_dd01fd9d165d66::t_96c31603325b0e 1-44
+dsh-file-details/src/client/DetailsEntry.tsx
+  s_dd01fd9d165d66::t_b6c60f3f73687f 1-7,9-44
+  s_dd01fd9d165d66::t_8898455c098b6b 8
+dsh-file-details/src/client/view.ts
+  s_dd01fd9d165d66::t_6b2deecd6a3e0e 205-221
+  s_dd01fd9d165d66::t_71788758a31d6e 73-74
+  s_dd01fd9d165d66::t_d96e0be970139f 223-234
+  s_dd01fd9d165d66::t_44f1d6b7c29186 1-72,75-204,222,235-245
+dsh-file-details/src/client/face.ts
+  s_dd01fd9d165d66::t_c04d180be787e8 34-38
+  s_dd01fd9d165d66::t_11f092e4a7fbc1 7
+  s_dd01fd9d165d66::t_50156656782776 1-6,8-33,39-41,43,45-46,48-52,54-55
+  s_dd01fd9d165d66::t_6a1bd172a2a7ab 42,44,47,53
+dsh-file-details/package.json
+  h_6ce1d29c65dcdf 95
+  s_dd01fd9d165d66::t_6215605c9e4bab 79
+  s_dd01fd9d165d66::t_95d1273d3eb4ac 81
+  s_dd01fd9d165d66::t_a6d7c38ccf7ebc 52
+  s_dd01fd9d165d66::t_1b299dccddd347 83,87,89
+  s_dd01fd9d165d66::t_a5ac1b0c6e63c8 1-51,53,55-56,60-68,70-78,80,82,84-85,90-94,96-104
+  s_dd01fd9d165d66::t_a52b0d3c3e80d0 58
+  s_dd01fd9d165d66::t_fe70da7e4cc27c 69
+  s_dd01fd9d165d66::t_8f2f92ea10e05a 86
+  s_dd01fd9d165d66::t_e935f893274606 88
+  s_dd01fd9d165d66::t_c8c36d53bdfd89 54,57,59
+dsh-file-details/src/client/locales.ts
+  s_dd01fd9d165d66::t_63b9a835161083 31
+  s_dd01fd9d165d66::t_ab2b19722559d4 1-30,32-62,64-75
+  s_dd01fd9d165d66::t_323381287f9065 63
+dsh-file-details/tests/view.spec.ts
+  s_dd01fd9d165d66::t_9332e975417baa 104,112-116
+  s_dd01fd9d165d66::t_8c437d5051ada1 4
+  s_dd01fd9d165d66::t_6fb12b31ff21ed 105-111
+  s_dd01fd9d165d66::t_1eb0944cee5670 56
+  s_dd01fd9d165d66::t_edc073eacd7584 1-3,5,7-55,57-103,117
+  s_dd01fd9d165d66::t_896a317e8b3eb2 6
+dsh-file-details/tests/apply.spec.ts
+  s_dd01fd9d165d66::t_4fab9e7dcb9dc7 117,121-126
+  s_dd01fd9d165d66::t_cca3e236b2aa5e 10-12
+  s_dd01fd9d165d66::t_e8f2c235e5f9a3 23-30
+  s_dd01fd9d165d66::t_3e4103a6ff0001 1-9,13-22,31-116,118-120,127-136,145-164
+  s_dd01fd9d165d66::t_bb8905a3d7bb97 137-144
+dsh-file-details/src/client/address.ts
+  s_dd01fd9d165d66::t_45377777e08b93 1-25
+dsh-file-details/pnpm-lock.yaml
+  s_dd01fd9d165d66::t_8e0dd3ab5dd91c 1-1932
+dsh-file-details/src/listing.ts
+  s_dd01fd9d165d66::t_07d689025de019 137
+  s_dd01fd9d165d66::t_a41c93a80d9ec3 12
+  s_dd01fd9d165d66::t_f0c6b06c977d93 1-11,13-136,138-172
+README.md
+  s_dd01fd9d165d66::t_43d9f4fd6b2b26 51
+  s_dd01fd9d165d66::t_0ff65ff81f3836 80
+  s_dd01fd9d165d66::t_78a426dd82a23d 66
+  s_dd01fd9d165d66::t_a5fe201f57e8eb 36
+  s_dd01fd9d165d66::t_8af8032ed414b7 20
+dsh-file-details/tests/host-service.spec.ts
+  s_dd01fd9d165d66::t_708ef2aa556ee2 1-51
+dsh-file-details/src/client/watch.ts
+  s_dd01fd9d165d66::t_550f2c6a9b1cb3 1-29,31-46
+  s_dd01fd9d165d66::t_d5049320e6da3e 30
+dsh-file-details/src/client/DetailsView.tsx
+  s_dd01fd9d165d66::t_2be9982ab8bcd5 12
+  s_dd01fd9d165d66::t_813dbb79a8251e 1-11,13-21,23-33,35-43,46-138,144-150,152-162,169-180,193-256
+  s_dd01fd9d165d66::t_16fed604a2b4a1 22
+  s_dd01fd9d165d66::t_754c40f870fbc1 34
+  s_dd01fd9d165d66::t_de346256450658 163-168
+  s_dd01fd9d165d66::t_632976d784b342 181-192
+  s_dd01fd9d165d66::t_ed9e24c35a38f1 139-143,151
+  s_dd01fd9d165d66::t_8ea7922643d7d5 44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.13",
+  "base_commit_sha": "98cfe09a6e502d89b648c7115d42bc37104f3d58",
+  "prompts": {},
+  "humans": {
+    "h_6ce1d29c65dcdf": {
+      "author": "piggyguy <jiadexiang@huawei.com>"
+    }
+  },
+  "sessions": {
+    "s_dd01fd9d165d66": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-25580c9b-1c84-4f39-b3bd-f975b076e5c9",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": null,
+      "custom_attributes": {
+        "stats_models": {"deepseek-v4.1-flash":{"additions":15}},
+        "stats_total_additions": 15
+      }
+    }
+  }
+}
